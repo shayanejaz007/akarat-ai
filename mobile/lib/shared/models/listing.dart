@@ -208,6 +208,8 @@ class Listing {
     this.minNights,
     this.dailyReview,
     this.dailyReviewNote,
+    this.views = 0,
+    this.saves = 0,
   });
 
   final String id;
@@ -255,6 +257,11 @@ class Listing {
   final int? minNights;
   final DailyReview? dailyReview;
   final String? dailyReviewNote;
+
+  /// How many times the listing was opened, and how many people saved it
+  /// (`properties.views` and `.saves`, counted by the database itself).
+  final int views;
+  final int saves;
 
   bool get isClosed => status.isClosed;
   bool get isRent => deal == DealType.rent;
@@ -360,6 +367,8 @@ class Listing {
       minNights: _int(row['min_nights']),
       dailyReview: DailyReview.parse(row['daily_review']),
       dailyReviewNote: _str(row['daily_review_note']),
+      views: _int(row['views']) ?? 0,
+      saves: _int(row['saves']) ?? 0,
     );
   }
 
@@ -400,6 +409,8 @@ class Listing {
     minNights: minNights,
     dailyReview: dailyReview,
     dailyReviewNote: dailyReviewNote,
+    views: views,
+    saves: saves,
   );
 }
 

@@ -86,6 +86,40 @@ void main() {
     }
   });
 
+  test('no cluster or diamond sits on top of another, at any zoom', () {
+    final rnd = math.Random(19);
+    // Jordan's real shape: most listings in a few towns, a few far out.
+    final pins = [
+      for (var i = 0; i < 600; i++)
+        switch (i % 4) {
+          0 => listing('a$i', 31.95 + rnd.nextDouble() * 0.12, 35.85 + rnd.nextDouble() * 0.12),
+          1 => listing('b$i', 32.0 + rnd.nextDouble() * 0.2, 36.0 + rnd.nextDouble() * 0.2),
+          2 => listing('c$i', 32.5 + rnd.nextDouble() * 0.1, 35.8 + rnd.nextDouble() * 0.1),
+          _ => listing('d$i', 29.5 + rnd.nextDouble() * 3, 35 + rnd.nextDouble() * 2),
+        },
+    ];
+    for (final zoom in [6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 13.0, 15.0]) {
+      final scale = 256 * math.pow(2, zoom);
+      final marks = layoutPins(pins, zoom: zoom, labelWidth: width);
+      final round = [
+        for (final m in marks)
+          if (m.kind != PinKind.price)
+            (
+              x: (m.lng + 180) / 360 * scale,
+              y: (0.5 - math.log((1 + math.sin(m.lat * math.pi / 180)) / (1 - math.sin(m.lat * math.pi / 180))) / (4 * math.pi)) * scale,
+              r: m.kind == PinKind.cluster ? clusterDiameter(m.members.length) / 2 + 2 : 11.0,
+            ),
+      ];
+      for (var i = 0; i < round.length; i++) {
+        for (var j = i + 1; j < round.length; j++) {
+          final d = math.sqrt(math.pow(round[i].x - round[j].x, 2) + math.pow(round[i].y - round[j].y, 2));
+          expect(d, greaterThanOrEqualTo(round[i].r + round[j].r), reason: 'markers $i and $j overlap at zoom $zoom');
+        }
+      }
+      expect(marks.fold<int>(0, (n, m) => n + m.members.length), pins.length);
+    }
+  });
+
   test('more prices appear as the map zooms in', () {
     final rnd = math.Random(11);
     final pins = [

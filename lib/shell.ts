@@ -33,6 +33,7 @@ import { join } from "node:path";
 import type { HomeData, HomeListing } from "./home-data";
 import { ALL_CITIES, ALL_NEIGHBORHOODS, TYPES } from "./reference";
 import { CONTACT, SITE_URL, abs, type AppLinks, type Lang } from "./site";
+import { sizedImg } from "./images.js";
 
 type Parts = { head: string; hoisted: string; template: string; after: string };
 
@@ -242,7 +243,7 @@ function card(row: HomeListing, lang: Lang) {
     row.area_sqm ? `${num(row.area_sqm)} ${lang === "ar" ? "م²" : "m²"}` : "",
   ].filter(Boolean).join(" · ");
   const img = row.cover
-    ? `<img src="${esc(row.cover)}" alt="${esc(title)}" loading="lazy" decoding="async" width="480" height="360">`
+    ? `<img src="${esc(sizedImg(row.cover, 640))}" alt="${esc(title)}" loading="lazy" decoding="async" width="480" height="360">`
     : `<span class="ph" aria-hidden="true"></span>`;
   return `<li class="card"><a href="/${lang}/property/${esc(row.id)}">${img}
 <h3>${esc(title)}</h3>

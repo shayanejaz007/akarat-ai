@@ -49,8 +49,16 @@ const double _gapPx = 4;
 /// Height of a price label with its pointer, in logical pixels.
 const double kPriceHeight = 37;
 
-/// Diameter a cluster circle reserves.
-const double _clusterBox = 36;
+/// Width of a diamond, the smallest marker.
+const double _diamondPx = 22;
+
+/// Diameter of a cluster's circle for [count] listings: the same rule as
+/// `MapPinImages.cluster` (it grows a little with the count and always fits
+/// its number).
+double clusterDiameter(int count) {
+  final label = count > 999 ? 4 : '$count'.length;
+  return math.max(math.min(30 + 8 * math.log(count) / math.ln10, 44), label * 8 + 14).toDouble();
+}
 
 ({double x, double y}) _project(double lat, double lng, double scale) {
   final s = math.sin(lat.clamp(-85.0, 85.0) * math.pi / 180);
@@ -61,6 +69,36 @@ class _Rect {
   _Rect(this.l, this.t, this.r, this.b);
   final double l, t, r, b;
   bool hits(_Rect o) => l < o.r + _gapPx && o.l < r + _gapPx && t < o.b + _gapPx && o.t < b + _gapPx;
+}
+
+/// Listings sharing one marker while the layout settles, at the centre of
+/// their screen points.
+class _Group {
+  _Group(List<int> members, List<({double x, double y})> pts, {required this.fixed}) : members = [...members] {
+    _centre(pts);
+  }
+
+  final List<int> members;
+  final bool fixed;
+  double x = 0, y = 0;
+
+  double get size => members.length > 1 ? clusterDiameter(members.length) + 4 : _diamondPx;
+
+  void absorb(_Group other, List<({double x, double y})> pts) {
+    members.addAll(other.members);
+    _centre(pts);
+  }
+
+  void _centre(List<({double x, double y})> pts) {
+    x = 0;
+    y = 0;
+    for (final i in members) {
+      x += pts[i].x;
+      y += pts[i].y;
+    }
+    x /= members.length;
+    y /= members.length;
+  }
 }
 
 /// Lays out the listings map for one zoom: which listings are clustered, and
@@ -120,7 +158,57 @@ List<PinMark> layoutPins(
     }
   }
 
-  // 2. Labels: the selected listing first, then the rest in order, each
+  // 2. Circles that would still touch merge: a cluster is wider than a
+  //    diamond, and its circle sits at its members' centre, so two groups
+  //    formed apart can end up on top of each other. Repeated until nothing
+  //    touches; the chosen listing never joins one.
+  if (cluster) {
+    var groups = [
+      for (final i in leaders) _Group(members[i]!, pts, fixed: pins[i].id == selectedId),
+    ];
+    for (var round = 0; round < 8; round++) {
+      var merged = false;
+      final kept = <_Group>[];
+      final near = <int, List<_Group>>{};
+      const reach = 64.0;
+      for (final g in groups) {
+        _Group? into;
+        if (!g.fixed) {
+          final cx = (g.x / reach).floor(), cy = (g.y / reach).floor();
+          search:
+          for (var dx = -1; dx <= 1; dx++) {
+            for (var dy = -1; dy <= 1; dy++) {
+              for (final h in near[cellKey(cx + dx, cy + dy)] ?? const <_Group>[]) {
+                if (h.fixed) continue;
+                final room = (g.size + h.size) / 2 + _gapPx;
+                if ((h.x - g.x) * (h.x - g.x) + (h.y - g.y) * (h.y - g.y) < room * room) {
+                  into = h;
+                  break search;
+                }
+              }
+            }
+          }
+        }
+        if (into != null) {
+          into.absorb(g, pts);
+          merged = true;
+        } else {
+          kept.add(g);
+          (near[cellKey((g.x / reach).floor(), (g.y / reach).floor())] ??= []).add(g);
+        }
+      }
+      groups = kept;
+      if (!merged) break;
+    }
+    leaders
+      ..clear()
+      ..addAll([for (final g in groups) g.members.first]);
+    members
+      ..clear()
+      ..addEntries([for (final g in groups) MapEntry(g.members.first, g.members)]);
+  }
+
+  // 3. Labels: the selected listing first, then the rest in order, each
   //    shows its price if its label does not run into one already placed.
   final placed = <int, List<_Rect>>{};
   const cell = 64.0;
@@ -164,7 +252,8 @@ List<PinMark> layoutPins(
     lat /= group.length;
     lng /= group.length;
     final c = _project(lat, lng, scale);
-    put(_Rect(c.x - _clusterBox / 2, c.y - _clusterBox / 2, c.x + _clusterBox / 2, c.y + _clusterBox / 2));
+    final half = clusterDiameter(group.length) / 2 + 2;
+    put(_Rect(c.x - half, c.y - half, c.x + half, c.y + half));
     out.add(PinMark._(PinKind.cluster, [for (final j in group) pins[j]], lat, lng));
   }
 

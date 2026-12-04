@@ -150,4 +150,26 @@ class Phone {
     final e164 = toE164(trimmed, 'jo');
     return e164?.substring(1);
   }
+
+  /// An owner's number as it is read in Jordan, whatever spacing they typed:
+  /// 079 526 1583 for a mobile, 06 512 3456 for a landline, a Jordanian
+  /// number written internationally brought home, and +971 50 123 4567 for
+  /// one from elsewhere. Anything that is not a phone number comes back
+  /// trimmed, as it was.
+  static String readable(String? raw) {
+    final trimmed = (raw ?? '').trim();
+    var d = digitsOf(trimmed);
+    if (d.length < 6) return trimmed;
+    final international = trimmed.startsWith('+') || d.startsWith('00');
+    if (international) {
+      if (d.startsWith('00')) d = d.substring(2);
+      if (!d.startsWith('962')) return display(d);
+      d = '0${d.substring(3).replaceFirst(RegExp('^0+'), '')}';
+    } else if (!d.startsWith('0') && (d.length == 9 || d.length == 8)) {
+      d = '0$d';
+    }
+    if (d.length == 10 && d.startsWith('07')) return '${d.substring(0, 3)} ${d.substring(3, 6)} ${d.substring(6)}';
+    if (d.length == 9 && d.startsWith('0')) return '${d.substring(0, 2)} ${d.substring(2, 5)} ${d.substring(5)}';
+    return trimmed;
+  }
 }

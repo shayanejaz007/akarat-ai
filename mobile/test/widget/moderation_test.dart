@@ -133,7 +133,8 @@ void main() {
       expect(tester.widget<BusyButton>(send).onPressed, isNull, reason: 'not before a reason is chosen');
       await tester.tap(find.text(_en.reportReasonScam));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'The photos are from another listing');
+      // The sheet's own field, not the listing's payment estimate behind it.
+      await tester.enterText(find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField)), 'The photos are from another listing');
       await tester.tap(send);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

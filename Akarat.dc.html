@@ -538,6 +538,12 @@
         <span data-themeswitch="true" role="button" tabIndex="0" onClick="{{ toggleTheme }}" aria-label="{{ themeLabel }}" title="{{ themeLabel }}" style="width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; color: {{ hdrFg }}; border: 1px solid {{ hdrLine }}; transition: background 200ms, border-color 200ms;" style-hover="border-color: #007A3D;">
           <span style="width: 16px; height: 16px; background: currentColor; -webkit-mask: url('{{ themeIcon }}') center/contain no-repeat; mask: url('{{ themeIcon }}') center/contain no-repeat;"></span>
         </span>
+        <span data-savedbtn="true" role="button" tabIndex="0" onClick="{{ goSaved }}" onKeyDown="{{ goSavedKey }}" aria-label="{{ savedNavLabel }}" title="{{ savedNavLabel }}" style="position: relative; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: {{ savedNavFg }}; border: 1px solid {{ hdrLine }};">
+          <span style="width: 16px; height: 16px; background: currentColor; -webkit-mask: url('{{ savedNavIcon }}') center/contain no-repeat; mask: url('{{ savedNavIcon }}') center/contain no-repeat;"></span>
+          <sc-if value="{{ savedHasCount }}" hint-placeholder-val="{{ false }}">
+            <span style="position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #CE1126; color: #FFFFFF; font-size: 10.5px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;">{{ savedCountLabel }}</span>
+          </sc-if>
+        </span>
         <div data-deskonly="true" onClick="{{ toggleAuth }}" style="padding: 8px 0; font-size: 14px; color: {{ hdrFg2 }}; cursor: pointer; transition: color 200ms;" style-hover="color: var(--green-text);">{{ authLabel }}</div>
         <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ false }}">
           <div data-dashchip="true" onClick="{{ goDash }}" aria-label="{{ t.dashboard }}" title="{{ t.dashboard }}" style="display: flex; align-items: center; gap: 9px; padding: 6px 14px 6px 6px; border-radius: 100px; background: {{ hdrChip }}; border: 1px solid {{ hdrLine }}; color: {{ hdrFg }}; cursor: pointer; transition: background 200ms;" style-hover="background: rgba(0,122,61,0.12);">
@@ -1412,6 +1418,9 @@
           </div>
         </sc-for>
       </div>
+      <sc-if value="{{ dHasActivity }}" hint-placeholder-val="{{ false }}">
+        <div data-activity="true" style="margin-top: 10px; font-size: 13.5px; font-weight: 300; color: rgba(var(--ink-rgb),0.6); font-variant-numeric: tabular-nums;">{{ dActivity }}</div>
+      </sc-if>
 
       <!-- ── BODY + CONTACT ─────────────────────────────────────── -->
       <div data-detailgrid="true" style="display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.85fr); gap: 56px; margin-top: 34px; align-items: start;">
@@ -1451,6 +1460,26 @@
               </div>
             </sc-for>
           </div>
+
+          <sc-if value="{{ dHasPay }}" hint-placeholder-val="{{ false }}">
+            <h2 style="margin: 46px 0 16px; font-size: 20px; font-weight: 500; letter-spacing: -0.015em;">{{ dPay.title }}</h2>
+            <div data-pay="true" style="padding: 22px 24px; border-radius: 16px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.1);">
+              <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+                <span style="font-size: 28px; font-weight: 500; letter-spacing: -0.02em; color: var(--green-ink); font-variant-numeric: tabular-nums;">{{ dPay.monthly }}</span>
+                <span style="font-size: 14px; font-weight: 300; color: rgba(var(--ink-rgb),0.62);">{{ dPay.perMonth }}</span>
+              </div>
+              <div style="margin-top: 4px; font-size: 13.5px; font-weight: 300; color: rgba(var(--ink-rgb),0.64); font-variant-numeric: tabular-nums;">{{ dPay.summary }}</div>
+              <div data-paygrid="true" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px;">
+                <sc-for list="{{ dPay.fields }}" as="pf" hint-placeholder-count="3">
+                  <label style="display: grid; gap: 6px; font-size: 12.5px; font-weight: 400; color: rgba(var(--ink-rgb),0.7);">
+                    {{ pf.label }}
+                    <input type="number" inputMode="decimal" min="{{ pf.min }}" max="{{ pf.max }}" step="{{ pf.step }}" value="{{ pf.value }}" onChange="{{ pf.onChange }}" aria-label="{{ pf.label }}" dir="ltr" style="width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(var(--ink-rgb),0.16); background: var(--field); font-family: inherit; font-size: 15px; font-weight: 400; color: var(--ink); outline: none; min-height: 44px; font-variant-numeric: tabular-nums;" style-focus="border-color: #007A3D;" />
+                  </label>
+                </sc-for>
+              </div>
+              <p style="margin: 14px 0 0; font-size: 12.5px; font-weight: 300; line-height: 1.6; color: rgba(var(--ink-rgb),0.56);">{{ dPay.note }}</p>
+            </div>
+          </sc-if>
 
           <h2 style="margin: 46px 0 16px; font-size: 20px; font-weight: 500; letter-spacing: -0.015em;">{{ lblLocation }}</h2>
           <div style="display: flex; align-items: center; gap: 14px; padding: 22px 24px; border-radius: 16px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.1);">
@@ -1621,6 +1650,9 @@
                 <span style="position: absolute; top: 16px; right: -36px; width: 140px; transform: rotate(40deg); background: #CE1126; color: #FFFFFF; text-align: center; padding: 6px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; box-shadow: 0 3px 12px rgba(var(--ink-rgb),0.4); pointer-events: none;">{{ sim.closedLabel }}</span>
               </sc-if>
                 <span style="position: absolute; top: 12px; inset-inline-start: 12px; padding: 5px 12px; border-radius: 100px; background: rgba(23,23,15,0.74); color: #FFFFFF; font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;">{{ sim.badge }}</span>
+                <span role="button" tabIndex="0" aria-pressed="{{ sim.saved }}" aria-label="{{ sim.saveLabel }}" title="{{ sim.saveLabel }}" onClick="{{ sim.toggleSave }}" onKeyDown="{{ sim.saveKey }}" data-cardheart="true" style="position: absolute; bottom: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.94); color: {{ sim.saveFg }}; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 160ms;" style-hover="transform: scale(1.08);">
+                <span style="width: 18px; height: 18px; background: currentColor; -webkit-mask: url('{{ sim.saveIcon }}') center/contain no-repeat; mask: url('{{ sim.saveIcon }}') center/contain no-repeat;"></span>
+              </span>
               </div>
               <div style="padding: 16px 18px 18px;">
                 <div style="font-size: 15.5px; font-weight: 400; letter-spacing: -0.012em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ sim.title }}</div>
@@ -1671,6 +1703,68 @@
       </div>
 
       <div onClick="{{ goHome }}" style="margin-top: 44px; display: inline-flex; align-items: center; padding: 13px 26px; border-radius: 100px; border: 1px solid rgba(var(--ink-rgb),0.16); font-size: 13.5px; font-weight: 300; cursor: pointer; min-height: 46px; box-sizing: border-box;" style-hover="background: rgba(var(--ink-rgb),0.05);">{{ backHome }}</div>
+    </div>
+    </sc-if>
+
+    <!-- ══════════════════ SAVED ══════════════════ -->
+    <sc-if value="{{ isSaved }}" hint-placeholder-val="{{ false }}">
+    <div data-savedpage="true" style="padding: 117px 6vw 120px;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+        <span style="width: 20px; height: 1px; background: #CE1126; display: block;"></span>
+        <span style="font-size: 11px; font-weight: 400; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(var(--ink-rgb),0.64);">{{ savedKicker }}</span>
+      </div>
+      <h1 style="margin: 0 0 12px; font-size: clamp(2rem, 3.4vw, 2.8rem); font-weight: 300; letter-spacing: -0.032em;">{{ savedTitle }}</h1>
+      <p style="margin: 0 0 26px; font-size: 15.5px; font-weight: 300; line-height: 1.7; color: rgba(var(--ink-rgb),0.64); max-width: 60ch; text-wrap: pretty;">{{ savedBody }}</p>
+      <sc-if value="{{ savedSignedOut }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; padding: 14px 18px; border-radius: 14px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.1); font-size: 14px; font-weight: 300; color: rgba(var(--ink-rgb),0.72);">
+          <span style="flex: 1 1 260px;">{{ savedLocalNote }}</span>
+          <span role="button" tabIndex="0" onClick="{{ savedSignIn }}" style="padding: 9px 18px; border-radius: 100px; background: #007A3D; color: #FFFFFF; font-size: 13.5px; font-weight: 500; cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; box-sizing: border-box;" style-hover="background: #CE1126;">{{ savedSignInLabel }}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ savedBusy }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 48px 22px; text-align: center; font-size: 13.5px; font-weight: 300; color: rgba(var(--ink-rgb),0.64);">{{ savedLoadingLabel }}</div>
+      </sc-if>
+      <sc-if value="{{ savedHasError }}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="padding: 12px 14px; border-radius: 11px; background: rgba(206,17,38,0.07); border: 1px solid rgba(206,17,38,0.24); font-size: 13px; font-weight: 300; color: var(--red-ink); margin-bottom: 14px;">{{ savedErrorText }}</div>
+      </sc-if>
+      <sc-if value="{{ savedHasCards }}" hint-placeholder-val="{{ false }}">
+      <div data-browsegrid="true" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: stretch;">
+        <sc-for list="{{ savedCards }}" as="b" hint-placeholder-count="4">
+          <div data-glow="true" onClick="{{ b.open }}" style="position: relative; border-radius: 22px; overflow: hidden; cursor: pointer; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.11); transition: transform 300ms cubic-bezier(.2,.7,.3,1), border-color 300ms;" style-hover="transform: translateY(-4px); border-color: rgba(var(--ink-rgb),0.24);">
+            <div data-media="true" style="position: relative; height: 190px; background-color: var(--placeholder); background-image: repeating-linear-gradient(135deg, rgba(var(--ink-rgb),0.05) 0 11px, rgba(var(--ink-rgb),0.015) 11px 22px);">
+              <sc-if value="{{ b.hasCover }}" hint-placeholder-val="{{ false }}">
+                <img loading="lazy" decoding="async" ref="{{ b.coverRef }}" alt="{{ b.title }}" style="width: 100%; height: 100%; object-fit: cover; display: block; filter: {{ b.coverFilter }};" />
+              </sc-if>
+              <sc-if value="{{ b.isClosed }}" hint-placeholder-val="{{ false }}">
+                <div style="position: absolute; inset: 0; background: rgba(var(--ink-rgb),0.18); pointer-events: none;"></div>
+                <span style="position: absolute; top: 16px; right: -36px; width: 140px; transform: rotate(40deg); background: #CE1126; color: #FFFFFF; text-align: center; padding: 6px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; box-shadow: 0 3px 12px rgba(var(--ink-rgb),0.4); pointer-events: none;">{{ b.closedLabel }}</span>
+              </sc-if>
+              <span style="position: absolute; top: 12px; left: 12px; padding: 5px 11px; border-radius: 100px; background: #007A3D; color: #FFFFFF; border: 1px solid rgba(var(--ink-rgb),0.14); font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase;">{{ b.badge }}</span>
+              <span style="position: absolute; bottom: 12px; left: 12px; padding: 7px 13px; border-radius: 100px; background: var(--inverse); color: #FFFFFF; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums;">{{ b.price }}</span>
+              <span role="button" tabIndex="0" aria-pressed="{{ b.saved }}" aria-label="{{ b.saveLabel }}" title="{{ b.saveLabel }}" onClick="{{ b.toggleSave }}" onKeyDown="{{ b.saveKey }}" data-cardheart="true" style="position: absolute; bottom: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.94); color: {{ b.saveFg }}; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 160ms;" style-hover="transform: scale(1.08);">
+                <span style="width: 18px; height: 18px; background: currentColor; -webkit-mask: url('{{ b.saveIcon }}') center/contain no-repeat; mask: url('{{ b.saveIcon }}') center/contain no-repeat;"></span>
+              </span>
+            </div>
+            <div style="padding: 16px 17px 18px;">
+              <div style="font-size: 15px; font-weight: 400; line-height: 1.4; text-wrap: pretty;">{{ b.title }}</div>
+              <div style="font-size: 11px; color: rgba(var(--ink-rgb),0.64); margin-top: 8px; letter-spacing: 0.12em; text-transform: uppercase;">{{ b.place }}</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; padding-top: 13px; border-top: 1px solid rgba(var(--ink-rgb),0.1); font-size: 12.5px; font-weight: 300; color: rgba(var(--ink-rgb),0.78); font-variant-numeric: tabular-nums;">
+                <sc-for list="{{ b.facts }}" as="ft" hint-placeholder-count="3"><span>{{ ft.v }}</span></sc-for>
+                <sc-if value="{{ b.hasPerSqm }}" hint-placeholder-val="{{ false }}"><span style="color: rgba(var(--ink-rgb),0.56);">{{ b.perSqm }}</span></sc-if>
+              </div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      </sc-if>
+      <sc-if value="{{ savedNone }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 64px 32px; border-radius: 22px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.11); text-align: center;">
+        <span aria-hidden="true" style="display: inline-block; width: 34px; height: 34px; background: #CE1126; -webkit-mask: url('assets/icons/heart.svg') center/contain no-repeat; mask: url('assets/icons/heart.svg') center/contain no-repeat;"></span>
+        <div style="margin-top: 12px; font-size: 18px; font-weight: 400; letter-spacing: -0.015em;">{{ savedEmptyTitle }}</div>
+        <p style="margin: 12px auto 24px; font-size: 14.5px; font-weight: 300; line-height: 1.65; color: rgba(var(--ink-rgb),0.64); max-width: 46ch; text-wrap: pretty;">{{ savedEmptyBody }}</p>
+        <span role="button" tabIndex="0" onClick="{{ savedBrowse }}" style="display: inline-flex; align-items: center; padding: 13px 26px; border-radius: 100px; background: #007A3D; color: #FFFFFF; font-size: 13.5px; font-weight: 500; cursor: pointer; min-height: 46px; box-sizing: border-box;" style-hover="background: #CE1126; color: #FFFFFF;">{{ savedBrowseLabel }}</span>
+      </div>
+      </sc-if>
     </div>
     </sc-if>
 
@@ -1741,12 +1835,19 @@
               </sc-if>
               <span style="position: absolute; top: 12px; left: 12px; padding: 5px 11px; border-radius: 100px; background: #007A3D; color: #FFFFFF; border: 1px solid rgba(var(--ink-rgb),0.14); font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase;">{{ b.badge }}</span>
               <span style="position: absolute; bottom: 12px; left: 12px; padding: 7px 13px; border-radius: 100px; background: var(--inverse); color: #FFFFFF; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums;">{{ b.price }}</span>
+              <sc-if value="{{ b.isNew }}" hint-placeholder-val="{{ false }}">
+                <span style="position: absolute; top: 12px; right: 12px; padding: 5px 10px; border-radius: 100px; background: rgba(255,255,255,0.94); color: #17170F; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;">{{ b.newLabel }}</span>
+              </sc-if>
+              <span role="button" tabIndex="0" aria-pressed="{{ b.saved }}" aria-label="{{ b.saveLabel }}" title="{{ b.saveLabel }}" onClick="{{ b.toggleSave }}" onKeyDown="{{ b.saveKey }}" data-cardheart="true" style="position: absolute; bottom: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.94); color: {{ b.saveFg }}; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 160ms;" style-hover="transform: scale(1.08);">
+                <span style="width: 18px; height: 18px; background: currentColor; -webkit-mask: url('{{ b.saveIcon }}') center/contain no-repeat; mask: url('{{ b.saveIcon }}') center/contain no-repeat;"></span>
+              </span>
             </div>
             <div style="padding: 16px 17px 18px;">
               <div style="font-size: 15px; font-weight: 400; line-height: 1.4; text-wrap: pretty;">{{ b.title }}</div>
               <div style="font-size: 11px; color: rgba(var(--ink-rgb),0.64); margin-top: 8px; letter-spacing: 0.12em; text-transform: uppercase;">{{ b.place }}</div>
               <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; padding-top: 13px; border-top: 1px solid rgba(var(--ink-rgb),0.1); font-size: 12.5px; font-weight: 300; color: rgba(var(--ink-rgb),0.78); font-variant-numeric: tabular-nums;">
                 <sc-for list="{{ b.facts }}" as="ft" hint-placeholder-count="3"><span>{{ ft.v }}</span></sc-for>
+                <sc-if value="{{ b.hasPerSqm }}" hint-placeholder-val="{{ false }}"><span style="color: rgba(var(--ink-rgb),0.56);">{{ b.perSqm }}</span></sc-if>
               </div>
             </div>
           </div>
@@ -1855,6 +1956,9 @@
                 {{ drVerified }}
               </span>
               <span style="position: absolute; bottom: 12px; inset-inline-start: 12px; padding: 7px 13px; border-radius: 100px; background: var(--inverse); color: #FFFFFF; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums;">{{ b.price }}</span>
+              <span role="button" tabIndex="0" aria-pressed="{{ b.saved }}" aria-label="{{ b.saveLabel }}" title="{{ b.saveLabel }}" onClick="{{ b.toggleSave }}" onKeyDown="{{ b.saveKey }}" data-cardheart="true" style="position: absolute; bottom: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.94); color: {{ b.saveFg }}; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 160ms;" style-hover="transform: scale(1.08);">
+                <span style="width: 18px; height: 18px; background: currentColor; -webkit-mask: url('{{ b.saveIcon }}') center/contain no-repeat; mask: url('{{ b.saveIcon }}') center/contain no-repeat;"></span>
+              </span>
             </div>
             <div style="padding: 16px 17px 18px;">
               <div style="font-size: 15px; font-weight: 400; line-height: 1.4; text-wrap: pretty;">{{ b.title }}</div>
@@ -2173,8 +2277,8 @@
             <span role="button" tabIndex="0" onClick="{{ d.pick }}" aria-pressed="{{ d.pressed }}" style="padding: 8px 16px; border-radius: 100px; font-size: 13px; font-weight: 500; cursor: pointer; background: {{ d.bg }}; color: {{ d.fg }}; transition: background 160ms, color 160ms;">{{ d.label }}</span>
           </sc-for>
         </div>
-        <div data-filterbar="true" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px;">
-          <div data-placebox="true" style="position: relative; min-width: 0; ">
+        <div data-exfilters="true" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 14px;">
+          <div data-placebox="true" style="position: relative; min-width: 0; grid-column: 1 / -1;">
             <span aria-hidden="true" style="position: absolute; top: 50%; inset-inline-start: 13px; width: 15px; height: 15px; transform: translateY(-50%); background: rgba(var(--ink-rgb),0.45); -webkit-mask: url('assets/icons/pin.svg') center/contain no-repeat; mask: url('assets/icons/pin.svg') center/contain no-repeat; pointer-events: none;"></span>
             <input type="text" role="combobox" aria-autocomplete="list" aria-expanded="{{ exPlaceBox.expanded }}" aria-label="{{ exPlaceBox.placeholder }}" value="{{ exPlaceBox.text }}" onChange="{{ exPlaceBox.onInput }}" onFocus="{{ exPlaceBox.onFocus }}" onBlur="{{ exPlaceBox.onBlur }}" onKeyDown="{{ exPlaceBox.onKey }}" placeholder="{{ exPlaceBox.placeholder }}" dir="{{ dir }}" autoComplete="off" spellCheck="false" style="width: 100%; box-sizing: border-box; padding: 10px 40px; border-radius: 100px; border: 1px solid rgba(var(--ink-rgb),0.16); background: var(--surface); font-family: inherit; font-size: 13.5px; font-weight: 300; color: var(--ink); outline: none; min-height: 42px; text-overflow: ellipsis;" style-focus="border-color: #007A3D;" />
             <sc-if value="{{ exPlaceBox.hasValue }}" hint-placeholder-val="{{ false }}">
@@ -2194,14 +2298,14 @@
               </div>
             </sc-if>
           </div>
-          <select value="{{ exType }}" onChange="{{ exOnType }}" dir="{{ dir }}" aria-label="{{ exT.anyType }}" style="{{ exField }} cursor: pointer;" style-focus="border-color: #007A3D;">
+          <select value="{{ exType }}" onChange="{{ exOnType }}" dir="{{ dir }}" aria-label="{{ exT.anyType }}" style="{{ exField }} cursor: pointer; width: 100%; min-width: 0;" style-focus="border-color: #007A3D;">
             <sc-for list="{{ exTypeOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
           </select>
-          <select value="{{ exBeds }}" onChange="{{ exOnBeds }}" dir="{{ dir }}" aria-label="{{ exT.anyBeds }}" style="{{ exField }} cursor: pointer;" style-focus="border-color: #007A3D;">
+          <select value="{{ exBeds }}" onChange="{{ exOnBeds }}" dir="{{ dir }}" aria-label="{{ exT.anyBeds }}" style="{{ exField }} cursor: pointer; width: 100%; min-width: 0;" style-focus="border-color: #007A3D;">
             <sc-for list="{{ exBedsOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
           </select>
-          <input value="{{ exMin }}" onChange="{{ exOnMin }}" type="text" inputMode="numeric" placeholder="{{ exT.min }}" aria-label="{{ exT.min }}" dir="ltr" style="{{ exField }} width: 104px; box-sizing: border-box;" style-focus="border-color: #007A3D;" />
-          <input value="{{ exMax }}" onChange="{{ exOnMax }}" type="text" inputMode="numeric" placeholder="{{ exT.max }}" aria-label="{{ exT.max }}" dir="ltr" style="{{ exField }} width: 104px; box-sizing: border-box;" style-focus="border-color: #007A3D;" />
+          <input value="{{ exMin }}" onChange="{{ exOnMin }}" type="text" inputMode="numeric" placeholder="{{ exT.min }}" aria-label="{{ exT.min }}" dir="ltr" style="{{ exField }} width: 100%; min-width: 0; box-sizing: border-box;" style-focus="border-color: #007A3D;" />
+          <input value="{{ exMax }}" onChange="{{ exOnMax }}" type="text" inputMode="numeric" placeholder="{{ exT.max }}" aria-label="{{ exT.max }}" dir="ltr" style="{{ exField }} width: 100%; min-width: 0; box-sizing: border-box;" style-focus="border-color: #007A3D;" />
           <sc-if value="{{ exHasFilters }}" hint-placeholder-val="{{ false }}">
             <span role="button" tabIndex="0" onClick="{{ exClear }}" style="padding: 9px 14px; border-radius: 100px; border: 1px dashed rgba(var(--ink-rgb),0.22); font-size: 13px; font-weight: 300; color: rgba(var(--ink-rgb),0.64); cursor: pointer;" style-hover="border-color: #CE1126; color: var(--red-ink);">{{ exT.clear }}</span>
           </sc-if>
@@ -2227,6 +2331,9 @@
                 <sc-if value="{{ c.hasCover }}" hint-placeholder-val="{{ false }}">
                   <img loading="lazy" decoding="async" ref="{{ c.coverRef }}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block; filter: {{ c.coverFilter }};" />
                 </sc-if>
+              <span role="button" tabIndex="0" aria-pressed="{{ c.saved }}" aria-label="{{ c.saveLabel }}" title="{{ c.saveLabel }}" onClick="{{ c.toggleSave }}" onKeyDown="{{ c.saveKey }}" data-cardheart="true" style="position: absolute; top: 5px; right: 5px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.94); color: {{ c.saveFg }}; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 160ms;" style-hover="transform: scale(1.08);">
+                <span style="width: 15px; height: 15px; background: currentColor; -webkit-mask: url('{{ c.saveIcon }}') center/contain no-repeat; mask: url('{{ c.saveIcon }}') center/contain no-repeat;"></span>
+              </span>
                 <sc-if value="{{ c.isClosed }}" hint-placeholder-val="{{ false }}">
                   <span style="position: absolute; bottom: 6px; inset-inline-start: 6px; padding: 2px 7px; border-radius: 100px; background: #CE1126; color: #FFFFFF; font-size: 10px; font-weight: 600; letter-spacing: 0.06em;">{{ c.closedLabel }}</span>
                 </sc-if>
@@ -3650,12 +3757,18 @@ function exDiamondSvg(kind) {
     + `<path d="M11 2.5 L19.5 11 L11 19.5 L2.5 11 Z" fill="${c.bg}" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/></svg>`;
   return { svg, w: s, h: s, ax: s / 2, ay: s / 2 };
 }
+// The full width of a cluster's circle for this many listings, its white
+// edge included.
+function exClusterSize(count) {
+  const label = count > 999 ? '999+' : String(count);
+  return Math.max(Math.min(30 + 8 * Math.log10(count), 44), label.length * 8 + 14) + 4;
+}
 // Listings too close to tell apart: a numbered circle.
 function exClusterSvg(count, kind) {
   const c = EX_PIN[kind] || EX_PIN.mixed;
   const label = count > 999 ? '999+' : String(count);
-  const d = Math.max(Math.min(30 + 8 * Math.log10(count), 44), label.length * 8 + 14);
-  const s = d + 4;
+  const s = exClusterSize(count);
+  const d = s - 4;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">`
     + `<circle cx="${s / 2}" cy="${s / 2}" r="${d / 2}" fill="${c.bg}" stroke="#FFFFFF" stroke-width="2.5"/>`
     + `<text x="${s / 2}" y="${s / 2 + 4.5}" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="13" font-weight="600" fill="${c.fg}">${label}</text></svg>`;
@@ -3687,6 +3800,37 @@ function exLayout(pts, px, zoom, selId, widthOf) {
     if (joined >= 0) groups.get(joined).push(i);
     else { leaders.push(i); groups.set(i, [i]); const k = key(cx, cy); cells.set(k, (cells.get(k) || []).concat(i)); }
   });
+  // Circles that would still touch merge (a cluster is wider than a diamond
+  // and sits at its members' centre), until nothing touches; the chosen
+  // listing never joins one. Same rule as the apps.
+  if (zoom < EX_CLUSTER_UNTIL) {
+    const sizeOf = g => (g.m.length > 1 ? exClusterSize(g.m.length) : 22);
+    const centre = g => { g.x = g.m.reduce((n, j) => n + P[j].x, 0) / g.m.length; g.y = g.m.reduce((n, j) => n + P[j].y, 0) / g.m.length; return g; };
+    let gs = leaders.map(i => centre({ m: groups.get(i).slice(), fixed: pts[i].row.id === selId }));
+    for (let round = 0; round < 8; round++) {
+      let merged = false;
+      const kept = [], near = new Map();
+      for (const g of gs) {
+        let into = null;
+        if (!g.fixed) {
+          const cx = Math.floor(g.x / 64), cy = Math.floor(g.y / 64);
+          for (let dx = -1; dx <= 1 && !into; dx++) for (let dy = -1; dy <= 1 && !into; dy++) {
+            for (const h of near.get(key(cx + dx, cy + dy)) || []) {
+              const room = (sizeOf(g) + sizeOf(h)) / 2 + GAP;
+              if (!h.fixed && (h.x - g.x) ** 2 + (h.y - g.y) ** 2 < room * room) { into = h; break; }
+            }
+          }
+        }
+        if (into) { into.m.push(...g.m); centre(into); merged = true; }
+        else { kept.push(g); const k = key(Math.floor(g.x / 64), Math.floor(g.y / 64)); near.set(k, (near.get(k) || []).concat([g])); }
+      }
+      gs = kept;
+      if (!merged) break;
+    }
+    leaders.length = 0;
+    groups.clear();
+    for (const g of gs) { leaders.push(g.m[0]); groups.set(g.m[0], g.m); }
+  }
   const placed = new Map();
   const each = (r, fn) => {
     for (let cx = Math.floor(r.l / CELL); cx <= Math.floor(r.r / CELL); cx++)
@@ -3703,7 +3847,8 @@ function exLayout(pts, px, zoom, selId, widthOf) {
     const lat = g.reduce((n, j) => n + pts[j].lat, 0) / g.length;
     const lng = g.reduce((n, j) => n + pts[j].lng, 0) / g.length;
     const c = px(lat, lng) || P[i];
-    put({ l: c.x - 18, t: c.y - 18, r: c.x + 18, b: c.y + 18 });
+    const half = exClusterSize(g.length) / 2;
+    put({ l: c.x - half, t: c.y - half, r: c.x + half, b: c.y + half });
     out.push({ kind: 'cluster', members: g.map(j => pts[j]), lat, lng });
   }
   const singles = leaders.filter(i => groups.get(i).length === 1)
@@ -4079,6 +4224,38 @@ function firstStill(media) {
   return hit ? hit.url : '';
 }
 
+// A photo in this project's Supabase storage, resized on the server to
+// `width` pixels across (WebP where the browser takes it): a card then
+// downloads tens of kilobytes instead of the camera's megabytes. Any other
+// address is left as it is. Same rule as the apps (ListingImage.sized).
+const SB_OBJECT = /^(https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/)object\/public\/([^?#]+)$/;
+function sizedImg(url, width) {
+  const m = typeof url === 'string' && width ? url.match(SB_OBJECT) : null;
+  return m ? `${m[1]}render/image/public/${m[2]}?width=${Math.min(width, 2500)}&quality=75` : (url || '');
+}
+
+// Saved listings kept in this browser while signed out (toggleSaved).
+const SAVED_KEY = 'akarat.saved';
+const SAVED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function readLocalSaved() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+    return Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.length < 300).slice(0, 500) : [];
+  } catch { return []; }
+}
+function writeLocalSaved(ids) {
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(ids.slice(0, 500))); } catch { /* lasts until reload */ }
+}
+
+// Each page has its own address (?view=buy), so a link, a reload and the
+// back button land where they should. Home is the bare path.
+const VIEWS = { explore: 'explore', buy: 'buy', rent: 'rent', daily: 'daily', search: 'ai', services: 'services', saved: 'saved' };
+const VIEW_IDS = ['explore', 'buy', 'rent', 'daily', 'ai', 'services', 'saved'];
+function viewHref(screen) {
+  const v = VIEWS[screen];
+  return v ? `${location.pathname}?view=${v}` : location.pathname;
+}
+
 /* ──────────────── language ────────────────
    Arabic is the default. This is a Jordanian marketplace, and most of the
    people it is for read Arabic first; English is the second choice, not the
@@ -4239,7 +4416,7 @@ class Component extends DCLogic {
     narrow: typeof window !== 'undefined' && window.innerWidth < 900,
     detail: null, detailCover: 0, lightbox: null,
     theme: (() => { try { const t = localStorage.getItem('akarat.theme'); return t === 'dark' || t === 'light' ? t : 'system'; } catch { return 'system'; } })(),
-    savedIds: [], descOpen: false, copiedPhone: false, copiedLink: false,
+    savedIds: typeof window === 'undefined' ? [] : readLocalSaved(), savedRows: null, savedLoading: false, savedError: '', descOpen: false, copiedPhone: false, copiedLink: false,
     authMode: 'signin', authName: '', authEmail: '', authPassword: '',
     authMsg: '', authMsgKind: 'error', authBusy: false,
     // Phone sign-in: the chosen country, what was typed, the E.164 number the
@@ -4291,6 +4468,8 @@ class Component extends DCLogic {
   // state and had no URL at all.
   openListing(row, { push = true } = {}) {
     if (!row) return;
+    // Closing the listing goes back to the page it was opened from.
+    if (this.state.screen !== 'detail') this._detailFrom = this.state.screen;
     // descOpen is per listing: a long description left expanded would open
     // the next one already unrolled.
     this.setState({ screen: 'detail', detail: row, detailCover: 0, descOpen: false });
@@ -4366,15 +4545,29 @@ class Component extends DCLogic {
         if (this.smoother) this.smoother.scrollTo(y, false);
         else window.scrollTo(0, y);
       }));
-      if (push && typeof history !== 'undefined' && history.pushState) history.pushState({}, '', location.pathname);
+      if (push && typeof history !== 'undefined' && history.pushState) history.pushState({}, '', viewHref('search'));
       return;
     }
-    this.setState({ screen: row && row.deal === 'rent' ? 'rent' : row && row.deal === 'daily' ? 'daily' : 'buy', detail: null, bkId: null });
-    if (row && row.deal === 'daily' && !this.state.drRows) this.drLoad();
+    const from = this._detailFrom;
+    const back = ['explore', 'saved', 'home', 'buy', 'rent', 'daily'].includes(from) && !(from === 'daily' && row && row.deal !== 'daily')
+      ? from
+      : row && row.deal === 'rent' ? 'rent' : row && row.deal === 'daily' ? 'daily' : 'buy';
+    this._detailFrom = null;
+    this.setState({ screen: back, detail: null, bkId: null });
+    if (back === 'daily' && !this.state.drRows) this.drLoad();
+    if (back === 'explore') this.exEnter();
+    if (back === 'saved') this.loadSaved();
     this.scrollTop();
     if (push && typeof history !== 'undefined' && history.pushState) {
-      history.pushState({}, '', location.pathname);
+      history.pushState({}, '', viewHref(back));
     }
+  }
+
+  // Reads ?view=<page> on arrival and opens that page.
+  openViewFromUrl() {
+    let view = null, id = null;
+    try { const q = new URLSearchParams(location.search); view = q.get('view'); id = q.get('property'); } catch (e) { return; }
+    if (!id && view && VIEW_IDS.includes(view)) this.navTo(view, false, { push: false });
   }
 
   // Reads ?property=<id> and opens it. The listing may not be in the loaded
@@ -4397,12 +4590,26 @@ class Component extends DCLogic {
     this.reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.readAuthRedirect();
     this._pop = () => {
-      let id = null;
-      try { id = new URLSearchParams(location.search).get('property'); } catch (e) {}
+      let id = null, view = null;
+      try { const q = new URLSearchParams(location.search); id = q.get('property'); view = q.get('view'); } catch (e) {}
       if (id) this.openFromUrl();
+      else if (view && VIEW_IDS.includes(view)) this.navTo(view, false, { push: false });
       else if (this.state.screen === 'detail') this.closeListing(this.state.detail, { push: false });
+      else if (this.state.screen !== 'home') this.navTo('home', false, { push: false });
     };
     window.addEventListener('popstate', this._pop);
+    // A resized photo (sizedImg) that the server cannot produce falls back to
+    // the original once, so a photo is never lost to the resizing.
+    if (!window.__akImgFallback) {
+      window.__akImgFallback = true;
+      document.addEventListener('error', e => {
+        const el = e.target;
+        if (!el || el.tagName !== 'IMG') return;
+        const src = el.getAttribute('src') || '';
+        if (!src.includes('/storage/v1/render/image/public/')) return;
+        el.src = src.replace('/storage/v1/render/image/public/', '/storage/v1/object/public/').replace(/\?.*$/, '');
+      }, true);
+    }
     // Escape closes, arrows walk. Bound once here rather than on the overlay,
     // which never holds focus.
     this._keys = e => {
@@ -4487,6 +4694,7 @@ class Component extends DCLogic {
     import('./lib/supabase.js').then(async db => {
       this.db = db;
       this.loadMarket().then(() => this.openFromUrl());
+      this.openViewFromUrl();
       // "On Akarat.ai right now" in the admin panel: a ping on arrival and
       // once a minute while the tab is in front. A hidden tab stops counting.
       if (db.heartbeat) {
@@ -4514,6 +4722,9 @@ class Component extends DCLogic {
   applySession(session) {
     const user = session && session.user;
     this.setState({ signedIn: !!user, user: user || null });
+    // Once per account change, not on every token refresh.
+    const uid = user ? user.id : '';
+    if (this._savedFor !== uid) { this._savedFor = uid; this.syncSaved(user); }
     if (user) {
       this.loadProperties();
       // Read straight off the session rather than asking the server again:
@@ -6974,6 +7185,76 @@ class Component extends DCLogic {
     };
   }
 
+  // "Listed 12 days ago · 29 views · 3 saves": how fresh a listing is and how
+  // much interest it has, from the counts the database keeps itself
+  // (properties.views, raised once per visitor a day, and .saves, kept by the
+  // favorites trigger). A count of nothing is left out rather than shown.
+  detailActivity(row, ar) {
+    const at = Date.parse(row.published_at || row.created_at || '');
+    const parts = [];
+    if (Number.isFinite(at)) {
+      const d = Math.max(0, Math.floor((Date.now() - at) / 86400000));
+      parts.push(ar
+        ? (d === 0 ? 'أُضيف اليوم' : d === 1 ? 'أُضيف أمس' : d === 2 ? 'أُضيف قبل يومين'
+          : d <= 10 ? `أُضيف قبل ${d} أيام` : `أُضيف قبل ${d} يوماً`)
+        : (d === 0 ? 'Listed today' : d === 1 ? 'Listed yesterday' : `Listed ${d} days ago`));
+    }
+    const views = Math.max(0, Math.round(Number(row.views) || 0));
+    const saves = Math.max(0, Math.round(Number(row.saves) || 0));
+    const n = v => v.toLocaleString('en-US');
+    if (views) parts.push(ar ? (views === 1 ? 'مشاهدة واحدة' : `${n(views)} مشاهدة`) : `${n(views)} ${views === 1 ? 'view' : 'views'}`);
+    if (saves) {
+      parts.push(ar
+        ? (saves === 1 ? 'حفظه شخص واحد' : saves === 2 ? 'حفظه شخصان' : saves <= 10 ? `حفظه ${saves} أشخاص` : `حفظه ${n(saves)} شخصاً`)
+        : `${n(saves)} ${saves === 1 ? 'save' : 'saves'}`);
+    }
+    return { dHasActivity: parts.length > 0, dActivity: parts.join(' · ') };
+  }
+
+  // What a sale could cost a month with a bank loan: the standard repayment
+  // formula over the asking price, with Jordanian defaults (20% down, 7.5% a
+  // year, 25 years) the visitor can change. Only for a sale with a published
+  // price that is still open.
+  detailPayment(row, ar) {
+    const price = Number(row.price_jod) || 0;
+    if (row.deal !== 'sale' || row.price_on_request || price <= 0 || CLOSED.includes(row.status)) return { dHasPay: false };
+    const s = this.state;
+    const raw = { down: s.payDown, rate: s.payRate, years: s.payYears };
+    const val = (k, dflt, lo, hi) => {
+      const v = Number(raw[k]);
+      return raw[k] === '' || raw[k] == null || !Number.isFinite(v) ? dflt : Math.min(Math.max(v, lo), hi);
+    };
+    const down = val('down', 20, 0, 100);
+    const rate = val('rate', 7.5, 0, 30);
+    const years = val('years', 25, 1, 40);
+    const loan = price * (1 - down / 100);
+    const months = Math.round(years * 12);
+    const r = rate / 100 / 12;
+    const monthly = loan <= 0 ? 0 : r === 0 ? loan / months : loan * r / (1 - Math.pow(1 + r, -months));
+    const n = v => Math.round(v).toLocaleString('en-US');
+    const set = k => e => this.setState({ [k]: String(e.target.value).replace(/[^\d.]/g, '').slice(0, 5) });
+    const shown = (k, dflt) => (raw[k] == null ? String(dflt) : raw[k]);
+    return {
+      dHasPay: true,
+      dPay: {
+        title: ar ? 'القسط الشهري التقديري' : 'Estimated monthly payment',
+        monthly: ar ? `${n(monthly)} د.أ` : `${n(monthly)} JOD`,
+        perMonth: ar ? 'شهرياً' : 'a month',
+        summary: ar
+          ? `قرض ${n(loan)} د.أ بعد دفعة أولى ${n(price - loan)} د.أ`
+          : `A ${n(loan)} JOD loan after ${n(price - loan)} JOD down`,
+        fields: [
+          { label: ar ? 'الدفعة الأولى %' : 'Down payment %', min: 0, max: 100, step: 1, value: shown('down', 20), onChange: set('payDown') },
+          { label: ar ? 'الفائدة السنوية %' : 'Interest rate %', min: 0, max: 30, step: 0.1, value: shown('rate', 7.5), onChange: set('payRate') },
+          { label: ar ? 'المدة بالسنوات' : 'Term in years', min: 1, max: 40, step: 1, value: shown('years', 25), onChange: set('payYears') }
+        ],
+        note: ar
+          ? 'تقدير فقط، قبل الرسوم والتأمين. لكل بنك في الأردن نسبته وشروطه، ومنها التمويل الإسلامي بالمرابحة.'
+          : 'An estimate only, before fees and insurance. Each bank in Jordan sets its own rate and terms, Islamic murabaha financing included.'
+      }
+    };
+  }
+
   // One listing, in full. Every field comes from the stored row; anything the
   // owner left blank is simply absent rather than filled with a placeholder.
   detailVals(ar, M) {
@@ -7011,7 +7292,7 @@ class Component extends DCLogic {
     const mediaItem = (im, index) => ({
       isImage: !isVideo(im),
       isVideo: isVideo(im),
-      imgRef: el => { if (el && !isVideo(im) && el.getAttribute('src') !== im.url) el.src = im.url; },
+      imgRef: el => { const u = sizedImg(im.url, 1200); if (el && !isVideo(im) && el.getAttribute('src') !== u) el.src = u; },
       videoRef: el => { if (el && isVideo(im) && el.getAttribute('src') !== im.url) el.src = im.url; },
       zoom: e => { if (e) e.stopPropagation(); this.openLightbox(index); }
     });
@@ -7090,7 +7371,9 @@ class Component extends DCLogic {
         const c = this.cardOf(r);
         return { title: c.title, place: c.place, price: c.price, badge: c.badge,
                  hasCover: c.hasCover, coverRef: c.coverRef, open: c.open,
-                 isClosed: c.isClosed, closedLabel: c.closedLabel, coverFilter: c.coverFilter };
+                 isClosed: c.isClosed, closedLabel: c.closedLabel, coverFilter: c.coverFilter,
+                 saved: c.saved, saveIcon: c.saveIcon, saveFg: c.saveFg, saveLabel: c.saveLabel,
+                 toggleSave: c.toggleSave, saveKey: c.saveKey };
       });
 
     return {
@@ -7123,7 +7406,7 @@ class Component extends DCLogic {
       // Keys are prefixed `d…` on purpose: renderVals spreads listingVals
       // AFTER detailVals, so any shared name is won by the listing form.
       dCoverRef: el => {
-        const u = (cover && !coverIsVideo && cover.url) || '';
+        const u = sizedImg((cover && !coverIsVideo && cover.url) || '', 1600);
         if (el && u && el.getAttribute('src') !== u) el.src = u;
         this.fitPhoto(el);
       },
@@ -7185,6 +7468,10 @@ class Component extends DCLogic {
       lbPrev: e => { if (e) e.stopPropagation(); this.stepLightbox(-1); },
       lbNext: e => { if (e) e.stopPropagation(); this.stepLightbox(1); },
 
+      // ── activity and payment ──
+      ...this.detailActivity(row, ar),
+      ...this.detailPayment(row, ar),
+
       // ── content ──
       dQuickFacts: quick,
       dSpec: spec,
@@ -7240,7 +7527,7 @@ class Component extends DCLogic {
       // ── contact ──
       dHasPhone: !!phone,
       dNoPhone: !phone,
-      dPhonePlain: phone,
+      dPhonePlain: this.PH ? this.PH.readable(phone) : phone,
       // A tel: link needs digits and an optional leading +; spaces and dashes
       // in what the owner typed would break the dial on some handsets.
       dPhoneHref: phone ? 'tel:' + phone.replace(/[^\d+]/g, '') : '',
@@ -7686,9 +7973,66 @@ class Component extends DCLogic {
    * Saved listings live in state only. Persisting them belongs with the
    * account, and inventing a local store would silently diverge from it.
    */
+  // Saved listings. Signed in, they live on the account (favorites, 0014), so
+  // a heart tapped in the app is here too; signed out, in this browser until
+  // sign-in, when they move to the account. Newest first. Keys that are not
+  // Akarat listings (another site's result in the advisor) stay in the
+  // browser only.
   toggleSaved(id) {
+    if (!id) return;
     const list = this.state.savedIds || [];
-    this.setState({ savedIds: list.includes(id) ? list.filter(x => x !== id) : [...list, id] });
+    const on = !list.includes(id);
+    const next = on ? [id, ...list] : list.filter(x => x !== id);
+    const rows = this.state.savedRows;
+    // A new save is fetched when the Saved page next opens; an unsave just
+    // leaves the page.
+    this.setState({ savedIds: next, savedRows: on ? null : (rows ? rows.filter(r => r.id !== id) : null) });
+    const ours = SAVED_ID.test(String(id));
+    if (this.state.signedIn && ours && this.db && this.db.setFavorite) {
+      this.db.setFavorite(id, on).catch(e => {
+        console.warn('saving failed', e);
+        // Put the heart back as it was: what is shown is what is stored.
+        this.setState(st => ({ savedIds: on ? (st.savedIds || []).filter(x => x !== id) : [id, ...(st.savedIds || [])] }));
+      });
+    } else {
+      writeLocalSaved(next.filter(x => !this.state.signedIn || !SAVED_ID.test(String(x))));
+    }
+  }
+
+  // On sign-in: the account's saved listings, with any saved in this browser
+  // while signed out added to the account first. On sign-out: only what this
+  // browser holds.
+  async syncSaved(user) {
+    const local = readLocalSaved();
+    if (!user || !this.db || !this.db.listFavorites) {
+      this.setState({ savedIds: local, savedRows: null }, () => { if (this.state.screen === 'saved') this.loadSaved(); });
+      return;
+    }
+    try {
+      const remote = await this.db.listFavorites();
+      const moving = local.filter(id => SAVED_ID.test(id) && !remote.includes(id));
+      await Promise.all(moving.map(id => this.db.setFavorite(id, true).catch(() => {})));
+      writeLocalSaved(local.filter(id => !SAVED_ID.test(id)));
+      const merged = [...new Set([...moving, ...remote, ...local.filter(id => !SAVED_ID.test(id))])];
+      this.setState({ savedIds: merged, savedRows: null }, () => { if (this.state.screen === 'saved') this.loadSaved(); });
+    } catch (e) {
+      // 0014 not run yet, or offline: keep what the browser has.
+      console.warn('saved listings unavailable', e);
+      this.setState({ savedIds: [...new Set([...(this.state.savedIds || []), ...local])] });
+    }
+  }
+
+  // The Saved page's listings, fetched by id.
+  async loadSaved() {
+    const ids = (this.state.savedIds || []).filter(id => SAVED_ID.test(String(id)));
+    if (!this.db || !this.db.getPropertiesByIds) return;
+    this.setState({ savedLoading: true, savedError: '' });
+    try {
+      const rows = await this.db.getPropertiesByIds(ids);
+      this.setState({ savedRows: rows, savedLoading: false });
+    } catch (e) {
+      this.setState({ savedLoading: false, savedError: String((e && e.message) || e) });
+    }
   }
 
   openLegal(doc) {
@@ -7777,13 +8121,21 @@ class Component extends DCLogic {
 
   // One place decides what each nav item does, so the header and the floating
   // menu can never drift apart.
-  navTo(id, closeMenu) {
+  navTo(id, closeMenu, { push = true } = {}) {
+    const paged = VIEW_IDS.includes(id) || id === 'home';
+    this._navTo(id, closeMenu, paged);
+    if (!push || !paged || typeof history === 'undefined' || !history.pushState) return;
+    const url = viewHref(id === 'ai' ? 'search' : id);
+    try { if (location.pathname + location.search !== url) history.pushState({ view: id }, '', url); } catch { /* no history */ }
+  }
+
+  _navTo(id, closeMenu, paged) {
     const patch = closeMenu ? { menuOpen: false } : {};
     // Going anywhere from a listing closes it: the listing page shows while a
     // listing is open, and its ?property= link would reopen it on reload.
     if (this.state.detail) {
       patch.detail = null;
-      try { history.pushState({}, '', location.pathname); } catch { /* no history: nothing to tidy */ }
+      if (!paged) { try { history.pushState({}, '', location.pathname); } catch { /* no history: nothing to tidy */ } }
     }
     this._aiReturn = null;
     if (id === 'sell') {
@@ -7819,6 +8171,12 @@ class Component extends DCLogic {
       this.setState({ ...patch, screen: 'explore', detail: null });
       this.scrollTop();
       this.exEnter();
+      return;
+    }
+    if (id === 'saved') {
+      this.setState({ ...patch, screen: 'saved', detail: null });
+      this.scrollTop();
+      this.loadSaved();
       return;
     }
     if (id === 'services') {
@@ -7911,6 +8269,50 @@ class Component extends DCLogic {
     this.setState({ rowBusy: null });
   }
 
+  // The Saved page and the header's heart.
+  savedVals(ar, onHero) {
+    const s = this.state;
+    // Akarat listings only: the Saved page cannot show another site's result.
+    const count = (s.savedIds || []).filter(id => SAVED_ID.test(String(id))).length;
+    const rows = s.savedRows || [];
+    const loading = s.screen === 'saved' && (s.savedLoading || (s.savedRows == null && !s.savedError && count > 0));
+    const go = () => this.navTo('saved', false);
+    return {
+      isSaved: s.screen === 'saved',
+      goSaved: go,
+      goSavedKey: e => { if (e && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(); } },
+      savedNavLabel: ar ? `المحفوظات (${count})` : `Saved homes (${count})`,
+      savedNavIcon: count ? 'assets/icons/heart-fill.svg' : 'assets/icons/heart.svg',
+      savedNavFg: count ? '#CE1126' : (onHero ? '#FFFFFF' : 'var(--ink)'),
+      savedHasCount: count > 0,
+      savedCountLabel: count > 99 ? '99+' : String(count),
+      savedKicker: ar ? 'محفوظاتك' : 'Your saved homes',
+      savedTitle: ar ? 'العقارات المحفوظة' : 'Saved homes',
+      savedBody: ar
+        ? 'كل عقار ضغطت على القلب فيه، في مكان واحد. وهي نفسها في تطبيق أكارات حين تسجّل الدخول.'
+        : 'Every home you hearted, in one place. The same list is in the Akarat app when you sign in.',
+      savedSignedOut: !s.signedIn && count > 0,
+      savedLocalNote: ar
+        ? 'محفوظة في هذا المتصفح فقط. سجّل الدخول لتبقى معك على كل أجهزتك.'
+        : 'Saved in this browser only. Sign in to keep them on every device.',
+      savedSignInLabel: ar ? 'تسجيل الدخول' : 'Sign in',
+      savedSignIn: () => this.setState({ authPrompt: true, authMode: 'signin', authMsg: '' }),
+      savedBusy: loading,
+      savedLoadingLabel: ar ? 'جارٍ التحميل…' : 'Loading…',
+      savedHasError: !!s.savedError,
+      savedErrorText: ar ? 'تعذّر تحميل المحفوظات. حاول مجدداً.' : 'Your saved homes could not be loaded. Try again.',
+      savedCards: rows.map(r => this.cardOf(r)),
+      savedHasCards: rows.length > 0,
+      savedNone: !loading && !s.savedError && rows.length === 0,
+      savedEmptyTitle: ar ? 'لا شيء محفوظ بعد' : 'Nothing saved yet',
+      savedEmptyBody: ar
+        ? 'اضغط على القلب في أي عقار ليبقى هنا، فتعود إليه وتقارن بسهولة.'
+        : 'Tap the heart on any home to keep it here, so you can come back to it and compare.',
+      savedBrowse: () => this.navTo('buy', false),
+      savedBrowseLabel: ar ? 'تصفّح العقارات' : 'Browse homes'
+    };
+  }
+
   // A stored row rendered the way every listing surface expects it.
   cardOf(row) {
     const ar = this.state.lang === 'ar';
@@ -7923,9 +8325,26 @@ class Component extends DCLogic {
     // line of facts reads in one direction.
     if (row.area_sqm) facts.push({ v: ar ? `${row.area_sqm} م²` : `${row.area_sqm} m²` });
     if (row.land_sqm) facts.push({ v: ar ? `أرض ${row.land_sqm} م²` : `${row.land_sqm} m² land` });
+    const saved = (this.state.savedIds || []).includes(row.id);
+    const listedAt = Date.parse(row.published_at || row.created_at || '');
+    const isNew = !CLOSED.includes(row.status) && Number.isFinite(listedAt) && Date.now() - listedAt < 7 * 86400000;
+    const size = Number(row.area_sqm) || Number(row.land_sqm) || 0;
+    const perSqm = row.deal === 'sale' && !row.price_on_request && Number(row.price_jod) > 0 && size > 0
+      ? Math.round(Number(row.price_jod) / size) : 0;
     return {
       id: row.id,
       title,
+      // The heart on every card, as on the listing itself and in the apps.
+      saved,
+      saveIcon: saved ? 'assets/icons/heart-fill.svg' : 'assets/icons/heart.svg',
+      saveFg: saved ? '#CE1126' : 'var(--ink)',
+      saveLabel: saved ? (ar ? 'إزالة من المحفوظات' : 'Remove from saved') : (ar ? 'احفظ العقار' : 'Save this home'),
+      toggleSave: e => { if (e) { e.stopPropagation(); e.preventDefault(); } this.toggleSaved(row.id); },
+      saveKey: e => { if (e && (e.key === 'Enter' || e.key === ' ')) { e.stopPropagation(); e.preventDefault(); this.toggleSaved(row.id); } },
+      isNew,
+      newLabel: ar ? 'جديد' : 'New',
+      hasPerSqm: perSqm > 0,
+      perSqm: perSqm ? (ar ? `${perSqm.toLocaleString('en-US')} د.أ/م²` : `${perSqm.toLocaleString('en-US')} JOD/m²`) : '',
       place: this.placeOfIds(row.city_id, row.neighborhood_id) || (ar ? 'الأردن' : 'Jordan'),
       price: this.priceText(row),
       badge: row.deal === 'rent' ? (ar ? 'للإيجار' : 'For rent')
@@ -7954,7 +8373,7 @@ class Component extends DCLogic {
       // A card is a still frame, so a listing whose first file is a video falls
       // back to its first photo rather than rendering an <img> at a video URL.
       coverRef: el => {
-        const u = firstStill(p.images);
+        const u = sizedImg(firstStill(p.images), 800);
         if (el && u && el.getAttribute('src') !== u) el.src = u;
       },
       hasCover: !!firstStill(p.images),
@@ -8659,7 +9078,7 @@ class Component extends DCLogic {
       basis: row.deal === 'rent' ? 'month' : row.deal === 'daily' ? 'night' : 'total',
       beds: row.bedrooms, baths: row.bathrooms, size: row.area_sqm, land: row.land_sqm,
       location: { en: where('en'), ar: where('ar') }, verified: !!row.verified,
-      image: firstStill(p.images) || null,
+      image: sizedImg(firstStill(p.images), 800) || null,
       photos: Array.isArray(p.images) ? p.images.length : 0,
       listedDays: stamp ? Math.max(0, Math.floor((Date.now() - new Date(stamp).getTime()) / 86400000)) : 0,
       why: ''
@@ -10332,6 +10751,7 @@ class Component extends DCLogic {
       ...this.aiVals(ar),
       ...this.voVals(ar),
       ...this.tkVals(ar),
+      ...this.savedVals(ar, onHero),
       nav: [
         { id: 'explore', label: EX_TEXT[ar ? 'ar' : 'en'].title },
         { id: 'buy', label: L.buy }, { id: 'rent', label: L.rent }, { id: 'daily', label: L.daily },
@@ -10384,6 +10804,7 @@ class Component extends DCLogic {
         steps: empty, vocab: empty, vocabChips: empty, pledges: empty, ownerSteps: empty,
         dashUser: '',
         marketKicker: '', marketHeading: '', isBrowse: false, hasFeatured: false,
+        isSaved: false, savedCards: empty, savedHasCards: false, savedNone: false, savedBusy: false, savedHasError: false, savedSignedOut: false, savedHasCount: false, savedCountLabel: '', savedNavLabel: '', savedNavIcon: 'assets/icons/heart.svg', savedNavFg: 'inherit', goSaved: () => {}, goSavedKey: () => {},
         browseCards: empty, hasBrowse: false, browseEmpty: false,
         browseKicker: '', browseTitle: '', browseBody: '',
         browseEmptyTitle: '', browseEmptyBody: '', goSell: () => {},
@@ -10407,6 +10828,7 @@ class Component extends DCLogic {
         dSaveLabel: '', dSaveBg: 'var(--surface)', dSaveFg: 'inherit', dSaveBorder: 'transparent',
         dToggleSave: () => {}, dShareLabel: '', dShareIcon: 'share', dShare: () => {},
         dQuickFacts: empty, dSideMedia: empty, dAllMedia: empty, dSimilar: empty,
+        dHasActivity: false, dActivity: '', dHasPay: false, dPay: { fields: empty },
         dHasSimilar: false, dHasMedia: false, dGalleryCols: '1fr', dGalleryDisplay: 'grid', dHeroGround: 'none', dStripWrap: 'none', dStackRows: 'minmax(0, 1fr)', dStackDisplay: 'none',
         dStripCount: '', dStripRef: () => {}, dViewAll: () => {}, dViewAllLabel: '',
         dHasPricePer: false, dPricePer: '', dBadgeBg: '#007A3D',
@@ -10791,7 +11213,7 @@ class Component extends DCLogic {
           // The listing's cover, as on its card: the first photo, not a video.
           hasCover: !!firstStill(p.payload && p.payload.images),
           coverRef: el => {
-            const u = firstStill(p.payload && p.payload.images);
+            const u = sizedImg(firstStill(p.payload && p.payload.images), 480);
             if (el && u && el.getAttribute('src') !== u) el.src = u;
           },
           coverFilter: CLOSED.includes(p.status) ? 'grayscale(1)' : 'none',

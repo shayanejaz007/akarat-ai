@@ -43,6 +43,7 @@ import '../inquiries/inquiry_sheet.dart';
 import '../moderation/listing_actions.dart';
 import '../tour/tour.dart';
 import 'media_viewer.dart';
+import 'payment_estimate.dart';
 
 final listingDetailProvider = FutureProvider.autoDispose.family<Listing?, String>((ref, id) {
   ref.watch(refreshTickProvider);
@@ -367,6 +368,12 @@ class _DetailsState extends ConsumerState<_Details> {
                       ],
                     ),
                   ],
+                  const SizedBox(height: Space.xxs),
+                  Text(
+                    activityLine(l, lang),
+                    key: const Key('listing-activity'),
+                    style: context.text.bodySmall?.copyWith(color: c.inkFaint),
+                  ),
                   if (!hasBar) ...[
                     const SizedBox(height: Space.md),
                     Text(
@@ -425,6 +432,11 @@ class _DetailsState extends ConsumerState<_Details> {
                     _divider(),
                     _Title(t.detailsAmenities),
                     _Amenities(ids: l.payload.amenities),
+                  ],
+                  if (hasPaymentEstimate(l)) ...[
+                    _divider(),
+                    _Title(context.lang == 'ar' ? 'القسط الشهري التقديري' : 'Estimated monthly payment'),
+                    PaymentEstimate(key: ValueKey('pay-${l.id}'), listing: l),
                   ],
                   _divider(),
                   _Title(t.detailsLocation, key: _locationKey),
@@ -1032,7 +1044,7 @@ class _ContactCard extends StatelessWidget {
                           onTap: copy,
                           borderRadius: Radii.chip,
                           child: Text(
-                            phone,
+                            Phone.readable(phone),
                             textDirection: TextDirection.ltr,
                             style: context.text.bodyMedium?.copyWith(color: c.inkMuted),
                           ),

@@ -63,4 +63,15 @@ void main() {
       expect(find.byType(Skeleton), findsOneWidget);
     });
   });
+
+  test('a photo in our storage is fetched resized; any other is left alone', () {
+    const ours = 'https://abc123.supabase.co/storage/v1/object/public/listing-photos/p1/a.png';
+    expect(
+      ListingImage.sized(ours, 1080),
+      'https://abc123.supabase.co/storage/v1/render/image/public/listing-photos/p1/a.png?width=1080&quality=75',
+    );
+    expect(ListingImage.sized(ours, 4000), endsWith('width=2500&quality=75'));
+    expect(ListingImage.sized(ours, null), ours);
+    expect(ListingImage.sized('https://example.com/a.jpg', 512), 'https://example.com/a.jpg');
+  });
 }

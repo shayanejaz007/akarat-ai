@@ -60,7 +60,7 @@ class ListingImage extends StatelessWidget {
     final cache = PaintingBinding.instance.imageCache;
     for (final b in _buckets.reversed) {
       // Built exactly as CachedNetworkImage keys its memory cache.
-      final provider = ResizeImage(CachedNetworkImageProvider(url), width: b);
+      final provider = ResizeImage(CachedNetworkImageProvider(sized(url, b)), width: b);
       Object? key;
       // Synchronous for a network provider: the key is ready at once.
       provider.obtainKey(config).then((k) => key = k);
@@ -72,6 +72,19 @@ class ListingImage extends StatelessWidget {
       if (!status.pending && (status.keepAlive || status.live)) return provider;
     }
     return null;
+  }
+
+  static final _supabaseObject = RegExp(r'^(https://[a-z0-9]+\.supabase\.co/storage/v1/)object/public/([^?#]+)$');
+
+  /// The address of [url] resized on the server to [width] pixels across,
+  /// for a photo in this project's Supabase storage: a card then downloads
+  /// tens of kilobytes rather than the camera's megabytes (WebP where the
+  /// platform takes it). Any other address, or no width, is left as it is.
+  static String sized(String url, int? width) {
+    if (width == null) return url;
+    final m = _supabaseObject.firstMatch(url);
+    if (m == null) return url;
+    return '${m[1]}render/image/public/${m[2]}?width=${math.min(width, 2500)}&quality=75';
   }
 
   static const _grey = ColorFilter.matrix(<double>[
@@ -91,8 +104,9 @@ class ListingImage extends StatelessWidget {
     final logical = w == null ? null : (fit == BoxFit.cover && h != null ? math.max(w, h * _widest) : w);
     final cacheWidth = _bucket(logical == null ? null : (logical * dpr).round());
     final config = createLocalImageConfiguration(context);
-    Widget img = CachedNetworkImage(
-      imageUrl: u,
+    final resized = sized(u, cacheWidth);
+    Widget load(String address, {required bool last}) => CachedNetworkImage(
+      imageUrl: address,
       fit: fit,
       memCacheWidth: cacheWidth,
       fadeInDuration: Motion.of(context, Motion.normal),
@@ -100,8 +114,11 @@ class ListingImage extends StatelessWidget {
         final copy = _decodedCopy(u, config);
         return copy == null ? const Skeleton(radius: 0) : Image(image: copy, fit: fit, gaplessPlayback: true);
       },
-      errorWidget: (_, _, _) => const _NoPhoto(),
+      // A resized copy the server cannot make falls back to the original
+      // once, so a photo is never lost to the resizing.
+      errorWidget: (_, _, _) => last ? const _NoPhoto() : load(u, last: true),
     );
+    Widget img = load(resized, last: resized == u);
     if (greyscale) {
       img = ColorFiltered(
         colorFilter: _grey,

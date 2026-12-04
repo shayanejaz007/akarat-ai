@@ -22,6 +22,8 @@ export const revalidate = 300;
 export const dynamicParams = true;
 
 import { SITE_URL as SITE } from "../../../../lib/site";
+import { sizedImg } from "../../../../lib/images.js";
+import { readable } from "../../../../lib/phone.js";
 type Lang = "en" | "ar";
 
 export function generateStaticParams() {
@@ -175,8 +177,9 @@ export default async function PropertyPage(
     [ar ? "سنة البناء" : "Year built", row.year_built ? String(row.year_built) : ""],
   ] as [string, string][]).filter(([, v]) => v);
 
-  const phone = ((row.payload.contact && row.payload.contact.phone) || "").trim();
-  const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : "";
+  const rawPhone = ((row.payload.contact && row.payload.contact.phone) || "").trim();
+  const telHref = rawPhone ? `tel:${rawPhone.replace(/[^\d+]/g, "")}` : "";
+  const phone = readable(rawPhone);
 
   const amenities = (row.payload.amenities || [])
     .map((id) => loc(AMENITIES, id, lang))
@@ -261,7 +264,7 @@ export default async function PropertyPage(
 
         {cover && (
           <img
-            src={cover}
+            src={sizedImg(cover, 1600)}
             alt={title}
             style={{
               width: "100%", maxHeight: 460, objectFit: "cover",
@@ -289,7 +292,7 @@ export default async function PropertyPage(
               ) : (
                 <img
                   key={i}
-                  src={m.url}
+                  src={sizedImg(m.url, 480)}
                   alt=""
                   style={{ width: "100%", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 14, background: "#EDE7D9" }}
                 />

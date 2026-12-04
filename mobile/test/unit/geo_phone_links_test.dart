@@ -91,4 +91,16 @@ void main() {
     expect(Market.types.length, (m['TYPES']! as List<Object?>).length);
     expect(Market.amenities.length, (m['AMENITIES']! as List<Object?>).length);
   });
+
+  test('an owner number reads the Jordanian way, however it was typed', () {
+    expect(Phone.readable('0 7 9526 1583'), '079 526 1583');
+    expect(Phone.readable('0795261583'), '079 526 1583');
+    expect(Phone.readable('+962 79 526 1583'), '079 526 1583');
+    expect(Phone.readable('00962795261583'), '079 526 1583');
+    expect(Phone.readable('795261583'), '079 526 1583');
+    expect(Phone.readable('06 5123456'), '06 512 3456');
+    expect(Phone.readable('+971501234567'), '+971 50 123 4567');
+    expect(Phone.readable('call me'), 'call me');
+    expect(Phone.readable(''), '');
+  });
 }
