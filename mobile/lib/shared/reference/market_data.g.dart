@@ -4,12 +4,12 @@
 part of 'market_data.dart';
 
 const List<City> _cities = [
-  City(id: 'amman', en: 'Amman', ar: 'عمان', lat: 31.953, lng: 35.91, alt: ['ammaan']),
+  City(id: 'amman', en: 'Amman', ar: 'عمّان', lat: 31.953, lng: 35.91, alt: ['ammaan', 'عمان']),
   City(id: 'zarqa', en: 'Zarqa', ar: 'الزرقاء', lat: 32.072, lng: 36.088, alt: ['zarka']),
   City(id: 'irbid', en: 'Irbid', ar: 'إربد', lat: 32.556, lng: 35.847, alt: ['erbid']),
   City(id: 'aqaba', en: 'Aqaba', ar: 'العقبة', lat: 29.532, lng: 35.006, alt: ['akaba', 'aqabah']),
   City(id: 'salt', en: 'Salt', ar: 'السلط', lat: 32.038, lng: 35.727, alt: ['as salt', 'al salt']),
-  City(id: 'madaba', en: 'Madaba', ar: 'مأدبا', lat: 31.716, lng: 35.795, alt: ['madabaa']),
+  City(id: 'madaba', en: 'Madaba', ar: 'مادبا', lat: 31.716, lng: 35.795, alt: ['madabaa', 'مأدبا']),
   City(id: 'jerash', en: 'Jerash', ar: 'جرش', lat: 32.282, lng: 35.896, alt: ['jarash']),
   City(id: 'mafraq', en: 'Mafraq', ar: 'المفرق', lat: 32.343, lng: 36.208, alt: ['al mafraq']),
   City(id: 'ajloun', en: 'Ajloun', ar: 'عجلون', lat: 32.333, lng: 35.752, alt: ['ajlun']),
@@ -69,10 +69,10 @@ const List<Neighborhood> _neighborhoods = [
     id: 'jabalamman',
     city: 'amman',
     en: 'Jabal Amman',
-    ar: 'جبل عمان',
+    ar: 'جبل عمّان',
     lat: 31.951,
     lng: 35.925,
-    alt: ['first circle', 'third circle'],
+    alt: ['first circle', 'third circle', 'جبل عمان'],
   ),
   Neighborhood(
     id: 'deirghbar',
@@ -443,10 +443,10 @@ const List<Neighborhood> _neighborhoods = [
     id: 'madabacentre',
     city: 'madaba',
     en: 'Madaba Centre',
-    ar: 'وسط مأدبا',
+    ar: 'وسط مادبا',
     lat: 31.716,
     lng: 35.794,
-    alt: ['madaba center'],
+    alt: ['madaba center', 'وسط مأدبا'],
   ),
   Neighborhood(id: 'safut', city: 'salt', en: 'Safut', ar: 'صافوط', lat: 32.028, lng: 35.815, alt: ['safoot']),
 ];

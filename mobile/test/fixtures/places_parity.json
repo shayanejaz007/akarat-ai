@@ -666,7 +666,7 @@
     {
      "kind": "city",
      "id": "madaba",
-     "label": "مأدبا",
+     "label": "مادبا",
      "gov": "madaba",
      "city": "madaba",
      "hood": null
@@ -682,7 +682,7 @@
     {
      "kind": "hood",
      "id": "madabacentre",
-     "label": "وسط مأدبا",
+     "label": "وسط مادبا",
      "gov": "madaba",
      "city": "madaba",
      "hood": "madabacentre"
@@ -690,7 +690,7 @@
     {
      "kind": "hood",
      "id": "mukhayyam-madaba",
-     "label": "مخيم مأدبا",
+     "label": "مخيم مادبا",
      "gov": "madaba",
      "city": "madaba",
      "hood": "mukhayyam-madaba"
@@ -1386,7 +1386,7 @@
    "city": "amman",
    "hood": "abdoun",
    "lang": "ar",
-   "label": "عبدون · عمان"
+   "label": "عبدون · عمّان"
   },
   {
    "city": "ramtha",

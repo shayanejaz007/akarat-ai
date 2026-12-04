@@ -7,6 +7,12 @@ import '../reference/market_data.dart';
 /// text belongs must not take a whole page of results down with it.
 String? _str(Object? v) => v is String ? v : null;
 
+/// Invisible direction marks (U+202A–202E, U+2066–2069) pasted into a title
+/// from another app: Flutter lays out Arabic and numbers by itself, and a
+/// stray mark only shuffles the words, so they are dropped.
+final _directionMarks = RegExp(r'[\u202A-\u202E\u2066-\u2069]');
+String? _text(Object? v) => v is String ? v.replaceAll(_directionMarks, '') : null;
+
 /// `deal_type` in Postgres. `daily` is a short stay priced per night
 /// (0019_daily_rentals.sql); it has its own tab and never appears in Buy or
 /// Rent.
@@ -150,8 +156,8 @@ class ListingPayload {
     final images = json['images'];
     final amenities = json['amenities'];
     return ListingPayload(
-      descriptionEn: _str(json['description_en']) ?? '',
-      descriptionAr: _str(json['description_ar']) ?? '',
+      descriptionEn: _text(json['description_en']) ?? '',
+      descriptionAr: _text(json['description_ar']) ?? '',
       amenities: amenities is List ? amenities.whereType<String>().toList() : const [],
       media: images is List ? images.map(MediaItem.fromJson).whereType<MediaItem>().toList() : const [],
       contact: ListingContact.fromJson(json['contact']),
@@ -340,8 +346,8 @@ class Listing {
       areaSqm: _int(row['area_sqm']),
       landSqm: _int(row['land_sqm']),
       yearBuilt: _int(row['year_built']),
-      titleEn: _str(row['title_en']) ?? '',
-      titleAr: _str(row['title_ar']),
+      titleEn: _text(row['title_en']) ?? '',
+      titleAr: _text(row['title_ar']),
       verified: row['verified'] == true,
       featured: row['featured'] == true,
       payload: ListingPayload.fromJson(unpacked),

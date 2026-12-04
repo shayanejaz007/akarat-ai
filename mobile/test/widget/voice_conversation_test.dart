@@ -35,6 +35,10 @@ List<StreamEvent> _answer(String message) {
   ];
 }
 
+/// Turns the reader was asked for, not counting the listening done while an
+/// answer is read (for the reader to cut in).
+int _turns(FakeSpeechService speech) => speech.keptOpen.where((open) => !open).length;
+
 Future<List<Override>> _deps(FakeAdvisorApi api, FakeSpeechService speech, FakeSpeaker speaker) async => [
   ...await TestDeps(speech: speech, speaker: speaker).overrides(),
   advisorApiProvider.overrideWithValue(api),
@@ -84,13 +88,14 @@ void main() {
       expect(find.text('Speaking…'), findsOneWidget);
       expect(find.text('find me a villa in Dabouq'), findsOneWidget);
       expect(find.text('I found two villas in Dabouq. Do you want something cheaper?'), findsOneWidget);
-      // The microphone is closed while the answer is read.
-      expect(speech.listenedIn.length, 1);
+      // The microphone stays open while the answer is read, for the reader
+      // to cut in.
+      expect(speech.keptOpen, [false, true]);
 
       speaker.hold!.complete();
       await step(tester);
       expect(find.text('Listening…'), findsOneWidget);
-      expect(speech.listenedIn.length, 2);
+      expect(_turns(speech), 2);
     });
 
     testWidgets('speaks Arabic when asked in Arabic', (tester) async {
@@ -120,12 +125,12 @@ void main() {
       expect(find.text('I found two villas in Dabouq. Do you want something cheaper?'), findsOneWidget);
       expect(find.textContaining('no voice for this language'), findsOneWidget);
       expect(find.text('Tap the circle to speak'), findsOneWidget);
-      expect(speech.listenedIn.length, 1);
+      expect(_turns(speech), 1);
 
       await tester.tap(find.bySemanticsLabel('Start speaking'));
       await step(tester);
       expect(find.text('Listening…'), findsOneWidget);
-      expect(speech.listenedIn.length, 2);
+      expect(_turns(speech), 2);
     });
 
     testWidgets('tapping the orb while the answer is read interrupts it and listens', (tester) async {
@@ -142,7 +147,69 @@ void main() {
       await step(tester);
       expect(speaker.stops, greaterThan(0));
       expect(find.text('Listening…'), findsOneWidget);
-      expect(speech.listenedIn.length, 2);
+      expect(_turns(speech), 2);
+    });
+
+    testWidgets('talking over the answer stops it, and what was said is the next question', (tester) async {
+      final api = FakeAdvisorApi(_answer);
+      final speech = FakeSpeechService();
+      final speaker = FakeSpeaker()..hold = Completer<void>();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      speech.say('find me a villa', done: true);
+      await step(tester);
+      expect(find.text('Speaking…'), findsOneWidget);
+      expect(speech.keptOpen.last, isTrue);
+
+      // The answer heard back through the loudspeaker is not the reader.
+      speech.say('I found two villas in Dabouq do you want');
+      await step(tester);
+      expect(find.text('Speaking…'), findsOneWidget);
+      expect(speaker.stops, 0);
+
+      // New words are: the voice stops, and the reader has the floor.
+      speech.say('I found two villas in Dabouq do you want show me apartments instead');
+      await step(tester);
+      expect(speaker.stops, 1);
+      expect(find.text('Listening…'), findsOneWidget);
+      expect(find.text('show me apartments instead'), findsOneWidget);
+
+      speech.say('I found two villas in Dabouq do you want show me apartments instead in Abdoun', done: true);
+      await step(tester);
+      expect(api.asked.last.message, 'show me apartments instead in Abdoun');
+    });
+
+    testWidgets('one word that means stop is enough to cut in', (tester) async {
+      final api = FakeAdvisorApi(_answer);
+      final speech = FakeSpeechService();
+      final speaker = FakeSpeaker()..hold = Completer<void>();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      await tester.tap(find.text('I’m speaking English'));
+      await step(tester);
+      speech.say('بدي فيلا بدابوق', done: true);
+      await step(tester);
+      expect(find.text('Speaking…'), findsOneWidget);
+      speech.say('لقيتلك فيلتين استني');
+      await step(tester);
+      expect(speaker.stops, 1);
+      expect(find.text('Listening…'), findsOneWidget);
+    });
+
+    testWidgets('when the recogniser stops by itself mid-answer, it listens on', (tester) async {
+      final api = FakeAdvisorApi(_answer);
+      final speech = FakeSpeechService();
+      final speaker = FakeSpeaker()..hold = Completer<void>();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      speech.say('find me a villa', done: true);
+      await step(tester);
+      expect(speech.keptOpen, [false, true]);
+      speech.end();
+      await step(tester);
+      expect(speech.keptOpen, [false, true, true]);
+      expect(find.text('Speaking…'), findsOneWidget);
+      expect(speaker.stops, 0);
     });
 
     testWidgets('a refused microphone is explained, and silence is not an error', (tester) async {

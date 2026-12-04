@@ -52,6 +52,12 @@ export type Listing = {
 };
 
 /** Mirrors packPayload() in lib/supabase.js: "gz:<base64>" or "raw:<base64>". */
+/** Text without invisible direction marks (U+202A–202E, U+2066–2069)
+ *  pasted in from other apps: they only shuffle the words on the page. */
+export function plainText<T extends string | null | undefined>(s: T): T {
+  return (typeof s === "string" ? s.replace(/[\u202a-\u202e\u2066-\u2069]/g, "") : s) as T;
+}
+
 export function unpackPayload(packed: string | null): Payload {
   if (!packed) return {};
   try {
@@ -137,7 +143,17 @@ export async function getListing(id: string): Promise<Listing | null> {
   );
   const row = rows?.[0];
   if (!row) return null;
-  return { ...row, payload: unpackPayload(row.payload_gz) };
+  const payload = unpackPayload(row.payload_gz);
+  return {
+    ...row,
+    title_en: plainText(row.title_en) ?? row.title_en,
+    title_ar: plainText(row.title_ar),
+    payload: {
+      ...payload,
+      description_en: plainText(payload.description_en) ?? undefined,
+      description_ar: plainText(payload.description_ar) ?? undefined,
+    },
+  };
 }
 
 export async function listActiveListings(limit = 5000) {

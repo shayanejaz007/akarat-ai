@@ -13,4 +13,6 @@ export const FIXES = {
   250267: { ar: 'غور الصافي', en: 'Ghor as Safi' },
   250187: { ar: 'الطيبة (خنزيرة)', en: 'At Tayyibah (Khinzirah)' },
   247308: { ar: 'رويسة الخالدي', en: 'Ruwaysat al Khalidi' },
+  // Madaba is spelled مادبا everywhere on the site, as Jordan writes it.
+  11241700: { ar: 'مخيم مادبا' },
 };

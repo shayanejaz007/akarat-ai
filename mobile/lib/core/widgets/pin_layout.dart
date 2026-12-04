@@ -54,10 +54,7 @@ const double _clusterBox = 36;
 
 ({double x, double y}) _project(double lat, double lng, double scale) {
   final s = math.sin(lat.clamp(-85.0, 85.0) * math.pi / 180);
-  return (
-    x: (lng + 180) / 360 * scale,
-    y: (0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * scale,
-  );
+  return (x: (lng + 180) / 360 * scale, y: (0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * scale);
 }
 
 class _Rect {
@@ -171,8 +168,10 @@ List<PinMark> layoutPins(
     out.add(PinMark._(PinKind.cluster, [for (final j in group) pins[j]], lat, lng));
   }
 
-  final singles = [for (final i in leaders) if (members[i]!.length == 1) i]
-    ..sort((a, b) => (pins[b].id == selectedId ? 1 : 0) - (pins[a].id == selectedId ? 1 : 0));
+  final singles = [
+    for (final i in leaders)
+      if (members[i]!.length == 1) i,
+  ]..sort((a, b) => (pins[b].id == selectedId ? 1 : 0) - (pins[a].id == selectedId ? 1 : 0));
   for (final i in singles) {
     final chosen = pins[i].id == selectedId;
     var kind = PinKind.diamond;

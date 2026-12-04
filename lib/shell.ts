@@ -32,7 +32,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HomeData, HomeListing } from "./home-data";
 import { ALL_CITIES, ALL_NEIGHBORHOODS, TYPES } from "./reference";
-import { APPS, CONTACT, SITE_URL, abs, type Lang } from "./site";
+import { CONTACT, SITE_URL, abs, type AppLinks, type Lang } from "./site";
 
 type Parts = { head: string; hoisted: string; template: string; after: string };
 
@@ -250,7 +250,7 @@ function card(row: HomeListing, lang: Lang) {
 ${place ? `<p class="meta">${esc(place)}</p>` : ""}${facts ? `<p class="meta">${esc(facts)}</p>` : ""}</a></li>`;
 }
 
-function body(lang: Lang, data: HomeData, home: string) {
+function body(lang: Lang, data: HomeData, home: string, apps: AppLinks) {
   const t = COPY[lang];
   const other: Lang = lang === "ar" ? "en" : "ar";
   const deals = ["sale", "rent", "daily"] as const;
@@ -268,9 +268,9 @@ function body(lang: Lang, data: HomeData, home: string) {
       ? `<dt>${t.whatsapp}</dt><dd><a href="https://wa.me/${esc(CONTACT.whatsapp.replace(/\D/g, ""))}" dir="ltr">${esc(CONTACT.whatsapp)}</a></dd>`
       : "",
   ].join("");
-  const apps = [
-    APPS.ios ? `<a href="${esc(APPS.ios)}" rel="noopener">${t.ios}</a>` : "",
-    APPS.android ? `<a href="${esc(APPS.android)}" rel="noopener">${t.android}</a>` : "",
+  const appLinksHtml = [
+    apps.ios ? `<a href="${esc(apps.ios)}" rel="noopener">${t.ios}</a>` : "",
+    apps.android ? `<a href="${esc(apps.android)}" rel="noopener">${t.android}</a>` : "",
   ].filter(Boolean);
   return `<div id="ssr">
 <header><div class="w"><a class="brand" href="${home}">Akarat.ai</a>
@@ -287,7 +287,7 @@ ${deals.map(section).join("\n")}
 </div>
 <div class="cols">
 <section id="contact"><h2>${t.contactTitle}</h2><dl>${contact}</dl><p>${CONTACT.city[lang]}</p></section>
-${apps.length ? `<section><h2>${t.appsTitle}</h2><p>${apps.join(" · ")}</p></section>` : ""}
+${appLinksHtml.length ? `<section><h2>${t.appsTitle}</h2><p>${appLinksHtml.join(" · ")}</p></section>` : ""}
 </div>
 </main>
 <footer><div class="w"><span>© ${new Date().getFullYear()} ${t.footer}</span>
@@ -377,20 +377,25 @@ function seoHead(lang: Lang, data: HomeData) {
  * The whole document for one language. `home` is the path the brand link
  * points at, which is the page itself.
  */
-export function renderShell(lang: Lang, data: HomeData, home = `/${lang}`): string {
+export function renderShell(
+  lang: Lang,
+  data: HomeData,
+  home = `/${lang}`,
+  apps: AppLinks = { ios: "", android: "" },
+): string {
   const p = parts();
   return `<!DOCTYPE html>
 <html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">
 <head>
 <meta charset="utf-8">
 ${seoHead(lang, data)}
-<script>document.documentElement.classList.add('dc-js')</script>
+<script>document.documentElement.classList.add('dc-js');window.__AKARAT_APPS__=${scriptJson(apps)}</script>
 <style>${CSS}</style>
 ${p.head.trim()}
 ${p.hoisted}
 </head>
 <body>
-${body(lang, data, home)}
+${body(lang, data, home, apps)}
 <x-dc></x-dc>
 <script type="application/json" id="dc-template">${scriptJson(p.template).split("{").join(BS + "u007b")}</script>
 <script>

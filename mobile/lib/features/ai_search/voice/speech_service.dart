@@ -42,6 +42,10 @@ abstract class SpeechService {
     required void Function(double level) onLevel,
     required void Function(SpeechFailure failure) onFailure,
     required void Function() onDone,
+
+    /// Listen on through pauses: used while the advisor is talking, so the
+    /// listener can cut in at any point.
+    bool keepOpen = false,
   });
 
   Future<void> stop();
@@ -125,6 +129,7 @@ class DeviceSpeechService implements SpeechService {
     required void Function(double level) onLevel,
     required void Function(SpeechFailure failure) onFailure,
     required void Function() onDone,
+    bool keepOpen = false,
   }) async {
     _onFailure = onFailure;
     _onDone = onDone;
@@ -134,10 +139,10 @@ class DeviceSpeechService implements SpeechService {
       listenOptions: SpeechListenOptions(
         localeId: localeId,
         partialResults: true,
-        listenMode: ListenMode.search,
+        listenMode: keepOpen ? ListenMode.dictation : ListenMode.search,
         // A pause after speaking ends the request, as on a phone's own search.
-        pauseFor: const Duration(seconds: 3),
-        listenFor: const Duration(seconds: 45),
+        pauseFor: Duration(seconds: keepOpen ? 30 : 3),
+        listenFor: Duration(seconds: keepOpen ? 120 : 45),
         cancelOnError: true,
         autoPunctuation: true,
       ),

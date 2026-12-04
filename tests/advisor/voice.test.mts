@@ -21,15 +21,16 @@ class FakeSR {
 }
 (globalThis as any).window = { SpeechRecognition: FakeSR, isSecureContext: true };
 
-const { createVoice, joinSpeech } = await import("../../lib/advisor-client.js");
+const { createVoice, joinSpeech, createEchoFilter } = await import("../../lib/advisor-client.js");
 
 const last = () => made[made.length - 1];
 const results = (...items: [string, boolean][]) => ({ resultIndex: 0, results: items.map(([t, f]) => Object.assign([{ transcript: t }], { isFinal: f })) });
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 function dictation(o: { silenceMs?: number; noSpeechMs?: number } = {}) {
-  const got: { states: string[]; final: string[]; errors: string[] } = { states: [], final: [], errors: [] };
+  const got: { states: string[]; final: string[]; errors: string[]; barged: string[] } = { states: [], final: [], errors: [], barged: [] };
   const v = createVoice({
+    onBarge: (t: string) => got.barged.push(t),
     onState: (s: string) => got.states.push(s),
     onFinal: (t: string) => got.final.push(t),
     onError: (c: string) => got.errors.push(c),
@@ -157,4 +158,54 @@ test("an unsupported dialect falls back quietly; switching language keeps what w
   v.done();
   await wait(20);
   assert.deepEqual(got.final, ["شقة with a garden"]);
+});
+
+/* ── Cutting in while the advisor talks ── */
+
+const reply = "هلا! لقيتلك ثلاث شقق بعبدون ضمن ميزانيتك. أحسن وحدة سعرها 120,000 دينار. بتحب أحجزلك معاينة؟";
+
+test("echo filter: the reply heard back, numbers said aloud included, is not the person", () => {
+  const e = createEchoFilter(reply);
+  assert.equal(e.take("هلا لقيتلك ثلاث شقق بعبدون ضمن ميزانيتك احسن وحده سعرها مية وعشرين الف دينار"), null);
+  assert.equal(createEchoFilter("I found three flats in Abdoun within your budget").take("I found three flat in Abdou within your budget"), null);
+  assert.equal(e.interrupted, false);
+});
+
+test("echo filter: two new words in a row, or one meaning stop, are the person; the cut then stays put", () => {
+  const e = createEchoFilter(reply);
+  assert.equal(e.take("هلا لقيتلك كتير ثلاث"), null, "one stray word is not enough");
+  assert.equal(e.take("هلا لقيتلك ثلاث شقق بدي فيلا بدابوق"), "بدي فيلا بدابوق");
+  assert.equal(e.take("هلا لقيتلك ثلاث شقق بدي فيلا بدابوق ضمن ميزانيتك"), "بدي فيلا بدابوق ضمن ميزانيتك");
+  assert.equal(createEchoFilter(reply).take("هلا لقيتلك استني"), "استني");
+  assert.equal(createEchoFilter("Wait for the owner to reply.").take("wait for the owner"), null, "unless the reply says it");
+});
+
+test("listening through a reply: the echo is ignored, the person cutting in is heard from their first word", async () => {
+  const { v, got } = dictation({ silenceMs: 300, noSpeechMs: 200 });
+  v.start("ar", { echo: createEchoFilter(reply) });
+  await wait(5);
+  last().onresult?.(results(["هلا لقيتلك ثلاث شقق", false]));
+  await wait(400);
+  assert.deepEqual(got.barged, [], "the reply heard back");
+  assert.deepEqual(got.errors, [], "and no 'no speech' while the reply plays");
+  assert.ok(!got.states.includes("hearing"));
+  // The recogniser stops by itself mid-reply: it listens on.
+  last().onend?.();
+  await wait(5);
+  assert.equal(v.listening, true);
+  last().onresult?.(results(["ثلاث شقق بدي فيلا بدابوق", false]));
+  assert.deepEqual(got.barged, ["بدي فيلا بدابوق"]);
+  assert.equal(got.states.at(-1), "hearing");
+  last().onresult?.(results(["ثلاث شقق بدي فيلا بدابوق بأقل من مليون", true]));
+  await wait(700);
+  assert.deepEqual(got.final, ["بدي فيلا بدابوق بأقل من مليون"]);
+});
+
+test("listening through a reply that the microphone cannot: no error, the reply just plays on", async () => {
+  const { v, got } = dictation();
+  v.start("en", { echo: createEchoFilter("Here are two villas.") });
+  await wait(5);
+  last().onerror?.({ error: "not-allowed" });
+  assert.deepEqual(got.errors, []);
+  assert.equal(v.listening, false);
 });

@@ -80,7 +80,11 @@ void main() {
         await tester.pump();
         await _drawPins(tester);
         expect(google.markers[MarkerId(_rows[1].id)]!.zIndexInt, 4, reason: 'the chosen pin is drawn on top');
-        expect(google.markers[MarkerId(_rows[0].id)]!.zIndexInt, 2, reason: "prices sit above diamonds, below the chosen one");
+        expect(
+          google.markers[MarkerId(_rows[0].id)]!.zIndexInt,
+          2,
+          reason: 'prices sit above diamonds, below the chosen one',
+        );
       },
     );
 
@@ -95,6 +99,55 @@ void main() {
       expect(find.byTooltip('Switch to map view'), findsOneWidget, reason: 'and back again');
       final prefs = ProviderScope.containerOf(tester.element(find.byType(ExploreScreen))).read(preferencesProvider);
       expect(prefs.mapLayer, 'satellite');
+    });
+
+    testWidgets('zooming past the price level turns diamonds into prices through in-between shapes', (tester) async {
+      await pumpScreen(tester, const ExploreScreen(), overrides: await overrides());
+      await tester.pump(const Duration(milliseconds: 300));
+      google.zoomTo(10);
+      await tester.pump();
+      await _drawPins(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      final id = MarkerId(_rows[0].id);
+      expect(google.markers[id]!.anchor.dy, 0.5, reason: 'a diamond, centred on the place');
+
+      google.zoomTo(12);
+      // The camera settles and the in-between shapes are drawn (real work,
+      // off the test clock); the change waits for them.
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      }
+      expect(google.markers[MarkerId(_rows[0].id)]!.anchor.dy, 0.5, reason: 'still the diamond, until it moves');
+      final seen = <double>{};
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        seen.add(google.markers[id]!.anchor.dy);
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+      await _drawPins(tester);
+      final settled = google.markers[id]!.anchor.dy;
+      expect(settled, greaterThan(0.8), reason: 'the price label, on its pointer');
+      expect(seen.where((dy) => dy != 0.5 && dy != settled), isNotEmpty, reason: 'shapes in between were shown');
+      expect(google.markers[id]!.alpha, 1);
+    });
+
+    test('in-between shapes grow from the diamond to the label, on the same spot', () async {
+      final images = MapPinImages(devicePixelRatio: 2, textStyle: const TextStyle(fontSize: 13), textScale: 1);
+      final price = await images.price('95K', background: MapPins.sale, foreground: Colors.white, selected: false);
+      final early = await images.morph('95K', background: MapPins.sale, foreground: Colors.white, t: 0.2);
+      final late = await images.morph('95K', background: MapPins.sale, foreground: Colors.white, t: 0.8);
+      expect(early.size.width, price.size.width, reason: "drawn in the label's frame");
+      expect(early.anchor.dx, 0.5);
+      expect(early.anchor.dy, inExclusiveRange(0.6, 0.95), reason: 'the location, with room below for the diamond');
+      expect(late.anchor, early.anchor);
+      expect(
+        identical(
+          images.morph('95K', background: MapPins.sale, foreground: Colors.white, t: 0.2),
+          images.morph('95K', background: MapPins.sale, foreground: Colors.white, t: 0.2),
+        ),
+        isTrue,
+      );
     });
 
     test('pins are drawn as images in the same shapes, once each', () async {

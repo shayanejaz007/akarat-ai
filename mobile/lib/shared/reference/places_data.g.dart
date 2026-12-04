@@ -26,9 +26,9 @@ const List<Place> _governorates = [
 ];
 
 const List<Place> _cities = [
-  Place(PlaceKind.city, 'amman', 'amman', 'Amman', 'عمان', 31.953, 35.91, [
+  Place(PlaceKind.city, 'amman', 'amman', 'Amman', 'عمّان', 31.953, 35.91, [
     'ammaan',
-    'عمّان',
+    'عمان',
     'rabbah',
     'rabbath ammon',
     'ama',
@@ -3052,13 +3052,13 @@ const List<Place> _cities = [
   Place(PlaceKind.city, 'zaqrit-al-fawqa', 'jerash', 'Zaqrit al Fawqa', 'زقريط الفوقا', 32.2911, 35.8628, [], false),
   Place(PlaceKind.city, 'zaqrit-al-khudra', 'jerash', 'Zaqrit al Khudra', 'زقريط الخضراء', 32.2826, 35.8634, [], false),
   Place(PlaceKind.city, 'dhiban', 'madaba', 'Dhiban', 'ذيبان', 31.5, 35.783, ['diban', 'diboun'], true),
-  Place(PlaceKind.city, 'madaba', 'madaba', 'Madaba', 'مأدبا', 31.716, 35.795, [
+  Place(PlaceKind.city, 'madaba', 'madaba', 'Madaba', 'مادبا', 31.716, 35.795, [
     'madabaa',
     'محافظة مادبا',
     'medeba',
     'madeba',
     'meideva',
-    'مادبا',
+    'مأدبا',
     'ma’daba',
     'ma\'daba',
     'maidava',
@@ -4229,9 +4229,10 @@ const List<Place> _neighborhoods = [
     'weibdeh',
     'jabal al luwaybidah',
   ], true),
-  Place(PlaceKind.hood, 'jabalamman', 'amman', 'Jabal Amman', 'جبل عمان', 31.951, 35.925, [
+  Place(PlaceKind.hood, 'jabalamman', 'amman', 'Jabal Amman', 'جبل عمّان', 31.951, 35.925, [
     'first circle',
     'third circle',
+    'جبل عمان',
   ], true),
   Place(PlaceKind.hood, 'jandaweel', 'amman', 'Jandaweel', 'الجندويل', 31.941, 35.849, [
     'jandweel',
@@ -5067,8 +5068,9 @@ const List<Place> _neighborhoods = [
   ], false),
   Place(PlaceKind.hood, 'madinat-al-hujjaj', 'maan', 'Madinat al Hujjaj', 'مدينة الحجاج', 30.2016, 35.7324, [], false),
   Place(PlaceKind.hood, 'ulyan', 'maan', 'Ulyan', 'عليان', 30.2039, 35.7291, [], false),
-  Place(PlaceKind.hood, 'madabacentre', 'madaba', 'Madaba Centre', 'وسط مأدبا', 31.716, 35.794, [
+  Place(PlaceKind.hood, 'madabacentre', 'madaba', 'Madaba Centre', 'وسط مادبا', 31.716, 35.794, [
     'madaba center',
+    'وسط مأدبا',
   ], true),
   Place(PlaceKind.hood, 'abu-ubaydah', 'madaba', 'Abu Ubaydah', 'ابو عبيدة', 31.708, 35.796, ['abu ubayda'], false),
   Place(PlaceKind.hood, 'al-andalus', 'madaba', 'Al Andalus', 'الاندلس', 31.7075, 35.7909, [], false),
@@ -5103,7 +5105,8 @@ const List<Place> _neighborhoods = [
   Place(PlaceKind.hood, 'mujamma-as-safariyat', 'madaba', 'Mujamma as Safariyat', 'مجمع السفريات', 31.7146, 35.7998, [
     'mujamma as safriyyat',
   ], false),
-  Place(PlaceKind.hood, 'mukhayyam-madaba', 'madaba', 'Mukhayyam Ma’daba', 'مخيم مأدبا', 31.7119, 35.7882, [
+  Place(PlaceKind.hood, 'mukhayyam-madaba', 'madaba', 'Mukhayyam Ma’daba', 'مخيم مادبا', 31.7119, 35.7882, [
+    'مخيم مأدبا',
     'المخيم',
     'al mukhayyam',
     'mukhayyam ma\'daba',

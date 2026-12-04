@@ -7,7 +7,7 @@
  * listings only, and only their public columns. The owner's private row
  * (exact coordinates) is a separate table this never touches.
  */
-import { unpackPayload, type Listing } from "./listing-server";
+import { plainText, unpackPayload, type Listing } from "./listing-server";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY =
@@ -77,8 +77,8 @@ export async function homeData(perDeal = 12): Promise<HomeData> {
       bedrooms: row.bedrooms,
       bathrooms: row.bathrooms,
       area_sqm: row.area_sqm,
-      title_en: row.title_en,
-      title_ar: row.title_ar,
+      title_en: plainText(row.title_en),
+      title_ar: plainText(row.title_ar),
       verified: row.verified,
       cover,
     };

@@ -131,9 +131,16 @@ test("an admin's changes: a rename, a new area, a place switched off", () => {
 
 test("place labels in both languages", () => {
   assert.equal(places.placeLabel("amman", "abdoun", "en"), "Abdoun · Amman");
-  assert.equal(places.placeLabel("amman", "abdoun", "ar"), "عبدون · عمان");
+  assert.equal(places.placeLabel("amman", "abdoun", "ar"), "عبدون · عمّان");
+  assert.equal(places.placeLabel("madaba", null, "ar"), "مادبا", "one spelling of Madaba, as Jordan writes it");
   assert.equal(places.placeLabel("ramtha", null, "en"), "Ramtha");
   assert.equal(places.placeLabel(null, null, "en"), "");
   assert.equal(places.govLabel("irbid", "en"), "Irbid governorate");
   assert.equal(places.govLabel("irbid", "ar"), "محافظة إربد");
+});
+
+test("listing text loses invisible direction marks pasted from other apps", async () => {
+  const { plainText } = await import("../../lib/listing-server.ts");
+  assert.equal(plainText("شقق مساحة \u2066\u2066150\u2069\u2069 م"), "شقق مساحة 150 م");
+  assert.equal(plainText(null), null);
 });

@@ -44,11 +44,10 @@ final speakerProvider = Provider<Speaker>((ref) {
 /// first piece is short so the voice starts quickly, and each next one is
 /// made while the one before is playing.
 List<String> speechChunks(String text, {int first = 160, int max = 360}) {
-  final sentences = RegExp(r'[^.!?؟\n]+[.!?؟]*', unicode: true)
-      .allMatches(text)
-      .map((m) => m[0]!.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
+  final sentences = RegExp(
+    r'[^.!?؟\n]+[.!?؟]*',
+    unicode: true,
+  ).allMatches(text).map((m) => m[0]!.trim()).where((s) => s.isNotEmpty).toList();
   final out = <String>[];
   var current = '';
   for (final s in sentences) {
@@ -89,7 +88,10 @@ class NeuralSpeaker implements Speaker {
   Future<bool> _isAvailable() async {
     if (_available case final known?) return known;
     try {
-      final res = await _dio.get<Object?>('/api/ai/speech', options: Options(receiveTimeout: const Duration(seconds: 6)));
+      final res = await _dio.get<Object?>(
+        '/api/ai/speech',
+        options: Options(receiveTimeout: const Duration(seconds: 6)),
+      );
       final data = res.data;
       return _available = data is Map && data['available'] == true;
     } on Object {
@@ -117,7 +119,10 @@ class NeuralSpeaker implements Speaker {
       await session.configure(const AudioSessionConfiguration.speech());
       _sessionReady = true;
     }
-    return _player ??= AudioPlayer();
+    // Not paused when another app takes the audio for a moment: listening
+    // for the reader to cut in does exactly that on Android, and the voice
+    // must carry on until they do.
+    return _player ??= AudioPlayer(handleInterruptions: false);
   }
 
   @override

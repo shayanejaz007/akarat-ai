@@ -3,12 +3,12 @@
 // and source-confidence weights. No listings, no metrics, no people.
 
 export const CITIES = [
-  { id: 'amman',    en: 'Amman',     ar: 'عمان',        lat: 31.953, lng: 35.910, alt: ['ammaan'] },
+  { id: 'amman',    en: 'Amman',     ar: 'عمّان',       lat: 31.953, lng: 35.910, alt: ['ammaan', 'عمان'] },
   { id: 'zarqa',    en: 'Zarqa',     ar: 'الزرقاء',     lat: 32.072, lng: 36.088, alt: ['zarka'] },
   { id: 'irbid',    en: 'Irbid',     ar: 'إربد',        lat: 32.556, lng: 35.847, alt: ['erbid'] },
   { id: 'aqaba',    en: 'Aqaba',     ar: 'العقبة',      lat: 29.532, lng: 35.006, alt: ['akaba', 'aqabah'] },
   { id: 'salt',     en: 'Salt',      ar: 'السلط',       lat: 32.038, lng: 35.727, alt: ['as salt', 'al salt'] },
-  { id: 'madaba',   en: 'Madaba',    ar: 'مأدبا',       lat: 31.716, lng: 35.795, alt: ['madabaa'] },
+  { id: 'madaba',   en: 'Madaba',    ar: 'مادبا',       lat: 31.716, lng: 35.795, alt: ['madabaa', 'مأدبا'] },
   { id: 'jerash',   en: 'Jerash',    ar: 'جرش',         lat: 32.282, lng: 35.896, alt: ['jarash'] },
   { id: 'mafraq',   en: 'Mafraq',    ar: 'المفرق',      lat: 32.343, lng: 36.208, alt: ['al mafraq'] },
   { id: 'ajloun',   en: 'Ajloun',    ar: 'عجلون',       lat: 32.333, lng: 35.752, alt: ['ajlun'] },
@@ -33,7 +33,7 @@ export const NEIGHBORHOODS = [
   { id: 'sweifieh',    city: 'amman', en: 'Sweifieh',          ar: 'الصويفية',         lat: 31.949, lng: 35.867, alt: ['swaifieh', 'sweifiyeh', 'swefieh'] },
   { id: 'khalda',      city: 'amman', en: 'Khalda',            ar: 'خلدا',             lat: 31.987, lng: 35.826, alt: ['khaldah', 'khalida'] },
   { id: 'dabouq',      city: 'amman', en: 'Dabouq',            ar: 'دابوق',            lat: 31.986, lng: 35.786, alt: ['daboug', 'dabuq', 'dabok'] },
-  { id: 'jabalamman',  city: 'amman', en: 'Jabal Amman',       ar: 'جبل عمان',         lat: 31.951, lng: 35.925, alt: ['first circle', 'third circle'] },
+  { id: 'jabalamman',  city: 'amman', en: 'Jabal Amman',       ar: 'جبل عمّان',        lat: 31.951, lng: 35.925, alt: ['first circle', 'third circle', 'جبل عمان'] },
   { id: 'deirghbar',   city: 'amman', en: 'Deir Ghbar',        ar: 'دير غبار',         lat: 31.945, lng: 35.858, alt: ['der ghbar', 'deir ghubar'] },
   { id: 'umuthaina',   city: 'amman', en: 'Um Uthaina',        ar: 'أم أذينة',         lat: 31.964, lng: 35.872, alt: ['umm uthaina', 'om uthaina'] },
   { id: 'shmeisani',   city: 'amman', en: 'Shmeisani',         ar: 'الشميساني',        lat: 31.968, lng: 35.905, alt: ['shmaisani', 'shmesani'] },
@@ -87,7 +87,7 @@ export const NEIGHBORHOODS = [
 
   // ── Dead Sea / Madaba / Salt ───────────────────────────────────────────
   { id: 'sweimeh',     city: 'deadsea', en: 'Sweimeh',         ar: 'سويمة',            lat: 31.510, lng: 35.585, alt: ['swemeh', 'suweimeh'] },
-  { id: 'madabacentre',city: 'madaba',  en: 'Madaba Centre',   ar: 'وسط مأدبا',        lat: 31.716, lng: 35.794, alt: ['madaba center'] },
+  { id: 'madabacentre',city: 'madaba',  en: 'Madaba Centre',   ar: 'وسط مادبا',        lat: 31.716, lng: 35.794, alt: ['madaba center', 'وسط مأدبا'] },
   { id: 'safut',       city: 'salt',    en: 'Safut',           ar: 'صافوط',            lat: 32.028, lng: 35.815, alt: ['safoot'] }
 ];
 

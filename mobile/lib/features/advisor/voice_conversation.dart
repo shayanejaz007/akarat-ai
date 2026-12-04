@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/localization/l10n.dart';
 import '../../app/theme/tokens.dart';
+import '../ai_search/voice/barge_in.dart';
 import '../ai_search/voice/speaker.dart';
 import '../ai_search/voice/speech_service.dart';
 import '../ai_search/voice/voice_search_sheet.dart' show VoiceOrb;
@@ -22,12 +23,13 @@ Future<void> showVoiceConversation(BuildContext context) => Navigator.of(
 enum _Talk { starting, listening, thinking, speaking, paused }
 
 /// Talking with the advisor: the reader speaks, a pause sends it, the answer
-/// is read aloud by the phone's own voice, and the microphone opens again.
+/// is read aloud, and the microphone opens again.
 ///
 /// Each turn goes through [AdvisorController.send] like a typed one, so the
 /// chat behind this screen holds everything said, with the listings. The
-/// microphone is closed while the answer is read, so the advisor never hears
-/// itself.
+/// microphone stays open while the answer is read, so the reader can cut in
+/// just by talking, as with a person; [EchoFilter] keeps the advisor from
+/// taking its own voice, heard back through the loudspeaker, for theirs.
 class VoiceConversation extends ConsumerStatefulWidget {
   const VoiceConversation({super.key});
 
@@ -50,6 +52,12 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
   double _level = 0;
   double _min = double.infinity;
   double _max = double.negativeInfinity;
+
+  /// The recognition locale last listened in.
+  String? _locale;
+
+  /// Set while listening through an answer for the reader to cut in.
+  EchoFilter? _echo;
 
   /// Bumped whenever the conversation moves on, so a late callback from an
   /// earlier turn changes nothing.
@@ -82,6 +90,7 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
 
   void _pause([String? note]) {
     _session++;
+    _echo = null;
     unawaited(_speech.cancel());
     setState(() {
       _state = _Talk.paused;
@@ -104,6 +113,14 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
   Future<void> _listen() async {
     final session = ++_session;
     unawaited(_speaker.stop());
+    if (_echo != null) {
+      // Still listening through the answer that just ended: close that
+      // first, and give the recogniser a moment before it opens again.
+      _echo = null;
+      await _speech.cancel();
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (!mounted || session != _session) return;
+    }
     setState(() {
       _state = _Talk.starting;
       _note = null;
@@ -117,6 +134,7 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
     final locale = pickSpeechLocale(await _speech.localeIds(), _lang);
     if (!mounted || session != _session) return;
     if (locale == null) return _pause(context.l10n.voiceNoArabic);
+    _locale = locale;
     unawaited(HapticFeedback.mediumImpact());
     setState(() {
       _state = _Talk.listening;
@@ -129,23 +147,85 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
         setState(() => _heard = words);
         if (isFinal) unawaited(_ask());
       },
-      onLevel: (db) {
-        if (!mounted || session != _session) return;
-        _min = math.min(_min, db);
-        _max = math.max(_max, db);
-        final span = _max - _min;
-        final v = span < 0.5 ? 0.0 : ((db - _min) / span).clamp(0.0, 1.0);
-        setState(() => _level = _level * 0.55 + v * 0.45);
-      },
-      onFailure: (f) {
-        if (!mounted || session != _session) return;
-        // A pause after some words is the end of the turn; silence is not a
-        // fault either: the orb waits for a tap.
-        if (f == SpeechFailure.noSpeech) return _heard.trim().isEmpty ? _pause() : unawaited(_ask());
-        _pause(_failureText(f));
-      },
+      onLevel: (db) => _hearLevel(session, db),
+      onFailure: (f) => _turnFailed(session, f),
       onDone: () {
         if (mounted && session == _session && _state == _Talk.listening) unawaited(_ask());
+      },
+    );
+  }
+
+  void _hearLevel(int session, double db) {
+    if (!mounted || session != _session) return;
+    _min = math.min(_min, db);
+    _max = math.max(_max, db);
+    final span = _max - _min;
+    final v = span < 0.5 ? 0.0 : ((db - _min) / span).clamp(0.0, 1.0);
+    setState(() => _level = _level * 0.55 + v * 0.45);
+  }
+
+  void _turnFailed(int session, SpeechFailure f) {
+    if (!mounted || session != _session) return;
+    // A pause after some words is the end of the turn; silence is not a
+    // fault either: the orb waits for a tap.
+    if (f == SpeechFailure.noSpeech) return _heard.trim().isEmpty ? _pause() : unawaited(_ask());
+    _pause(_failureText(f));
+  }
+
+  /// Listens while [reply] is read aloud. Words that are not the reply
+  /// heard back mean the reader is talking: the voice stops at once, and
+  /// what they say is their next turn, from its first word.
+  Future<void> _listenThrough(int session, String reply) async {
+    final locale = _locale;
+    if (locale == null || !mounted || session != _session || _state != _Talk.speaking) return;
+    final echo = _echo = EchoFilter(reply);
+    var over = false;
+    // The recogniser stopped by itself (a pause in the reply, its time
+    // limit) while the answer is still being read: listen on.
+    void again() {
+      if (over) return;
+      over = true;
+      if (!mounted || session != _session || _state != _Talk.speaking || !identical(_echo, echo)) return;
+      unawaited(Future<void>.delayed(const Duration(milliseconds: 250), () => _listenThrough(session, reply)));
+    }
+
+    await _speech.listen(
+      localeId: locale,
+      keepOpen: true,
+      onWords: (words, isFinal) {
+        if (!mounted || session != _session || !identical(_echo, echo)) return;
+        final mine = echo.take(words);
+        if (mine == null) {
+          if (isFinal) again();
+          return;
+        }
+        if (_state == _Talk.speaking) {
+          unawaited(_speaker.stop());
+          unawaited(HapticFeedback.mediumImpact());
+          _min = double.infinity;
+          _max = double.negativeInfinity;
+          setState(() {
+            _state = _Talk.listening;
+            _note = null;
+          });
+        }
+        setState(() => _heard = mine);
+        if (isFinal) unawaited(_ask());
+      },
+      onLevel: (db) {
+        if (echo.interrupted) _hearLevel(session, db);
+      },
+      onFailure: (f) {
+        if (!identical(_echo, echo)) return;
+        if (echo.interrupted) return _turnFailed(session, f);
+        // No cutting in this time (no microphone, no recogniser): the answer
+        // is still read to the end.
+        if (f != SpeechFailure.denied && f != SpeechFailure.unavailable) again();
+      },
+      onDone: () {
+        if (!mounted || session != _session || !identical(_echo, echo)) return;
+        if (!echo.interrupted) return again();
+        if (_state == _Talk.listening) unawaited(_ask());
       },
     );
   }
@@ -157,6 +237,7 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
     final session = ++_session;
     final l = context.l10n;
     final uiLang = context.lang;
+    _echo = null;
     unawaited(_speech.cancel());
     unawaited(HapticFeedback.lightImpact());
     setState(() {
@@ -178,8 +259,12 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
       _state = _Talk.speaking;
       _reply = reply;
     });
-    final result = await _speaker.speak(speakable(reply), lang: arabicShare(reply) > 0.3 ? 'ar' : 'en');
-    if (!mounted || session != _session) return;
+    final said = speakable(reply);
+    final reading = _speaker.speak(said, lang: arabicShare(reply) > 0.3 ? 'ar' : 'en');
+    unawaited(_listenThrough(session, said));
+    final result = await reading;
+    // Cut in on: the reader's turn has already begun.
+    if (!mounted || session != _session || _state != _Talk.speaking) return;
     switch (result) {
       case SpeakResult.spoken:
         unawaited(_listen());

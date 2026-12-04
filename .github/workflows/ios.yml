@@ -1,0 +1,53 @@
+# The iPhone app, checked on a Mac before it reaches main: the same tests as
+# on Windows, then a full iOS build (CocoaPods, Swift plugins, Xcode), so a
+# change that only breaks on iOS is caught here rather than on the MacBook.
+#
+# Runs for pull requests that touch the app, and by hand from the Actions
+# tab. Not on every push: macOS minutes count ten times against the free
+# allowance of a private repository.
+#
+# The build is unsigned and uses env/example.json, so it needs no secrets and
+# produces nothing to install; signing and the App Store upload stay on the
+# MacBook (README, "flutter build ipa").
+name: iOS
+
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.8
+          cache: true
+
+      - name: Packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze lib test
+
+      - name: Tests
+        run: flutter test
+
+      - name: CocoaPods
+        working-directory: mobile/ios
+        run: pod install --repo-update
+
+      - name: Build for iPhone (unsigned)
+        run: flutter build ios --release --no-codesign --dart-define-from-file=env/example.json

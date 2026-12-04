@@ -686,7 +686,7 @@
     "result": {
       "constraints": {
         "deal": null,
-        "city": null,
+        "city": "madaba",
         "hood": null,
         "budgetMax": 80000,
         "budgetMin": 50000,
@@ -700,13 +700,13 @@
       },
       "lang": "ar",
       "changed": [
+        "city",
         "type",
         "budgetMin",
         "budgetMax"
       ],
       "missing": [
-        "deal",
-        "location"
+        "deal"
       ],
       "text": "أرض في مادبا من 50 الف الى 80 الف"
     }

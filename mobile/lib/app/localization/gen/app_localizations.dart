@@ -6281,7 +6281,7 @@ abstract class AppLocalizations {
   /// No description provided for @talkHintSpeaking.
   ///
   /// In en, this message translates to:
-  /// **'Tap the circle to interrupt.'**
+  /// **'Just start talking to cut in, or tap the circle.'**
   String get talkHintSpeaking;
 
   /// No description provided for @talkOrbSend.

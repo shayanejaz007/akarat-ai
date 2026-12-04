@@ -118,6 +118,63 @@ class MapPinImages {
     });
   }
 
+  /// A moment between a listing's diamond (t = 0) and its price label
+  /// (t = 1), for when one turns into the other as the map zooms: the
+  /// diamond turns upright, widens into the label and rises onto its pointer
+  /// while the price fades in. Anchored on the location, like both ends.
+  Future<PinImage> morph(String label, {required Color background, required Color foreground, required double t}) {
+    final step = (t.clamp(0.0, 1.0) * 100).round();
+    final key = 'm|$label|${background.toARGB32()}|${foreground.toARGB32()}|$step';
+    return _cache[key] ??= _draw(() {
+      final p = step / 100;
+      final e = Curves.easeInOut.transform(p);
+      final text = _text(label, foreground.withValues(alpha: p < 0.55 ? 0 : (p - 0.55) / 0.45), 13);
+      const border = 1.5;
+      final bubbleH = 30.0 * textScale;
+      final bubbleW = math.max(text.width + 20 + 2 * border, 44.0);
+      const diamond = 12.0;
+      // Room below the location for the diamond, which is centred on it.
+      const below = diamond;
+      final size = Size(bubbleW + 2 * _margin, bubbleH + _pointer + 2 * _margin + below);
+      final tip = _margin + bubbleH + _pointer;
+      return (
+        size,
+        (Canvas c) {
+          final mid = size.width / 2;
+          final w = ui.lerpDouble(diamond, bubbleW, e)!;
+          final h = ui.lerpDouble(diamond, bubbleH, e)!;
+          final centreY = ui.lerpDouble(tip, _margin + bubbleH / 2, e)!;
+          c
+            ..save()
+            ..translate(mid, centreY)
+            ..rotate((1 - e) * math.pi / 4);
+          final shape = RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset.zero, width: w, height: h),
+            Radius.circular(ui.lerpDouble(1.5, h / 2, e)!),
+          );
+          _shadow(c, shape, 0.22, 3);
+          c.drawRRect(shape, Paint()..color = Colors.white);
+          c.drawRRect(shape.deflate(border), Paint()..color = background);
+          c.restore();
+          if (e > 0.5) {
+            final top = centreY + h / 2 - border;
+            c.drawPath(
+              Path()
+                ..moveTo(mid - 6, top)
+                ..lineTo(mid + 6, top)
+                ..lineTo(mid, top + (tip - top) * (e - 0.5) * 2)
+                ..close(),
+              Paint()..color = background.withValues(alpha: (e - 0.5) * 2),
+            );
+          }
+          text.paint(c, Offset(mid - text.width / 2, centreY - text.height / 2));
+          text.dispose();
+        },
+        Offset(0.5, tip / size.height),
+      );
+    });
+  }
+
   /// A cluster: a circle in [colour] with how many listings it holds. Grows
   /// a little with the count, so a dense area reads as dense.
   Future<PinImage> cluster(int count, Color colour) {

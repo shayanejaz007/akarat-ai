@@ -504,7 +504,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get onboardingBody1 =>
-      'شقق في عبدون، أراضٍ في مأدبا، شاليهات في البحر الميت. كل إعلان هنا يعود إلى سجل حقيقي.';
+      'شقق في عبدون، أراضٍ في مادبا، شاليهات في البحر الميت. كل إعلان هنا يعود إلى سجل حقيقي.';
 
   @override
   String get onboardingTitle2 => 'ابحث كما تتكلم';
@@ -775,10 +775,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiExample1 => 'شقة 3 غرف نوم في عبدون بأقل من 150 ألف دينار';
 
   @override
-  String get aiExample2 => 'فلل في عمان مع حديقة وموقف سيارات';
+  String get aiExample2 => 'فلل في عمّان مع حديقة وموقف سيارات';
 
   @override
-  String get aiExample3 => 'بدي شقة بعمان غرفتين وبسعر أقل من 80 ألف دينار';
+  String get aiExample3 => 'بدي شقة بعمّان غرفتين وبسعر أقل من 80 ألف دينار';
 
   @override
   String get aiBrief => 'ملخص الطلب';
@@ -3469,7 +3469,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get talkHintThinking => 'أبحث في الإعلانات والمصادر.';
 
   @override
-  String get talkHintSpeaking => 'اضغط الدائرة لتقاطعني.';
+  String get talkHintSpeaking => 'احكي بأي وقت لتقاطعني، أو اضغط الدائرة.';
 
   @override
   String get talkOrbSend => 'أرسل ما قلته';

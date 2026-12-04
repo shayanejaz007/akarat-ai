@@ -5,10 +5,11 @@
  */
 import { homeData } from "./home-data";
 import { renderShell } from "./shell";
-import type { Lang } from "./site";
+import { appLinks, type Lang } from "./site";
 
 export async function shellResponse(lang: Lang, home: string): Promise<Response> {
-  const html = renderShell(lang, await homeData(), home);
+  const [data, apps] = await Promise.all([homeData(), appLinks()]);
+  const html = renderShell(lang, data, home, apps);
   return new Response(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",

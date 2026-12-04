@@ -3413,7 +3413,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get talkHintThinking => 'Searching listings and sources.';
 
   @override
-  String get talkHintSpeaking => 'Tap the circle to interrupt.';
+  String get talkHintSpeaking => 'Just start talking to cut in, or tap the circle.';
 
   @override
   String get talkOrbSend => 'Send what I said';

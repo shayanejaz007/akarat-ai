@@ -26,14 +26,66 @@ export const CONTACT = {
 };
 
 /**
- * Store pages, once the apps are published. The iOS app is in TestFlight and
- * the Android app is not yet on Google Play (December 2026), so both are
- * unset and the download links stay hidden rather than pointing nowhere.
+ * Store pages, once the apps are published. Set by hand with
+ * NEXT_PUBLIC_APP_STORE_URL / NEXT_PUBLIC_PLAY_STORE_URL, or, when those are
+ * unset, found by appLinks() below.
  */
 export const APPS = {
   ios: (process.env.NEXT_PUBLIC_APP_STORE_URL || "").trim(),
   android: (process.env.NEXT_PUBLIC_PLAY_STORE_URL || "").trim(),
 };
+
+export type AppLinks = { ios: string; android: string };
+
+/** The apps' id in both stores (applicationId and bundle identifier). */
+const APP_ID = (process.env.NEXT_PUBLIC_APP_ID || "ai.akarat.app").trim();
+
+const STORE_CHECK = { next: { revalidate: 3600 }, signal: undefined as AbortSignal | undefined };
+const timeout = () => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(4000) : undefined);
+
+/** The App Store page, from Apple's public lookup, once the app is live there. */
+async function appStoreUrl(): Promise<string> {
+  for (const country of ["jo", "us"]) {
+    try {
+      const res = await fetch(
+        `https://itunes.apple.com/lookup?bundleId=${encodeURIComponent(APP_ID)}&country=${country}`,
+        { ...STORE_CHECK, signal: timeout() },
+      );
+      if (!res.ok) continue;
+      const json = (await res.json()) as { results?: { trackViewUrl?: string }[] };
+      const url = json.results?.[0]?.trackViewUrl;
+      if (url && url.startsWith("https://apps.apple.com/")) return url.split("?")[0];
+    } catch {
+      /* the store did not answer: try again at the next check */
+    }
+  }
+  return "";
+}
+
+/** The Google Play page, once it exists (Play answers 404 until then). */
+async function playStoreUrl(): Promise<string> {
+  const url = `https://play.google.com/store/apps/details?id=${encodeURIComponent(APP_ID)}`;
+  try {
+    const res = await fetch(url, { ...STORE_CHECK, method: "HEAD", signal: timeout() });
+    return res.status === 200 ? url : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Where to get the apps: the links set by hand, otherwise whatever the two
+ * stores say, checked at most hourly. Until an app is published its link is
+ * empty and nothing is shown; the day it goes live, the link appears on the
+ * site by itself.
+ */
+export async function appLinks(): Promise<AppLinks> {
+  const [ios, android] = await Promise.all([
+    APPS.ios || appStoreUrl(),
+    APPS.android || playStoreUrl(),
+  ]);
+  return { ios, android };
+}
 
 export type Lang = "en" | "ar";
 

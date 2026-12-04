@@ -3,11 +3,12 @@
     {
       "id": "amman",
       "en": "Amman",
-      "ar": "عمان",
+      "ar": "عمّان",
       "lat": 31.953,
       "lng": 35.91,
       "alt": [
-        "ammaan"
+        "ammaan",
+        "عمان"
       ]
     },
     {
@@ -55,11 +56,12 @@
     {
       "id": "madaba",
       "en": "Madaba",
-      "ar": "مأدبا",
+      "ar": "مادبا",
       "lat": 31.716,
       "lng": 35.795,
       "alt": [
-        "madabaa"
+        "madabaa",
+        "مأدبا"
       ]
     },
     {
@@ -281,12 +283,13 @@
       "id": "jabalamman",
       "city": "amman",
       "en": "Jabal Amman",
-      "ar": "جبل عمان",
+      "ar": "جبل عمّان",
       "lat": 31.951,
       "lng": 35.925,
       "alt": [
         "first circle",
-        "third circle"
+        "third circle",
+        "جبل عمان"
       ]
     },
     {
@@ -821,11 +824,12 @@
       "id": "madabacentre",
       "city": "madaba",
       "en": "Madaba Centre",
-      "ar": "وسط مأدبا",
+      "ar": "وسط مادبا",
       "lat": 31.716,
       "lng": 35.794,
       "alt": [
-        "madaba center"
+        "madaba center",
+        "وسط مأدبا"
       ]
     },
     {
@@ -874,7 +878,7 @@
     {
       "id": "security",
       "en": "24/7 security",
-      "ar": "حراسة ٢٤ ساعة"
+      "ar": "حراسة على مدار 24 ساعة"
     },
     {
       "id": "heating",

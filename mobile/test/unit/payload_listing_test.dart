@@ -105,7 +105,17 @@ void main() {
       expect(l.title('ar'), 'Bright flat');
       expect(l.description('ar'), 'English text');
       expect(l.place('en'), 'Abdoun · Amman');
-      expect(l.place('ar'), 'عبدون · عمان');
+      expect(l.place('ar'), 'عبدون · عمّان');
+    });
+
+    test('invisible direction marks pasted into a title are dropped', () {
+      final pasted = Listing.fromRow({
+        ...row,
+        'title_ar': 'شقق مساحة \u2066\u2066150\u2069\u2069 م',
+        'title_en': 'Flat with \u2066VIP\u2069 service',
+      });
+      expect(pasted.title('ar'), 'شقق مساحة 150 م');
+      expect(pasted.title('en'), 'Flat with VIP service');
     });
 
     test('a database without migration 0010 leaves precision null', () {

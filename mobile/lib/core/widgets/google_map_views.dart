@@ -218,13 +218,35 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with Sing
   /// becoming its price, a cluster parting) fades in rather than jumping.
   Map<String, PinKind> _drawnKinds = const {};
   Set<String> _fresh = const {};
-  late final AnimationController _appear = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))
+
+  /// Listings turning from a diamond into their price (true) or back
+  /// (false): drawn through the in-between shapes instead of fading.
+  Map<String, bool> _morphs = const {};
+
+  /// In-between shapes drawn for each morph.
+  static const _morphSteps = [0.2, 0.4, 0.6, 0.8];
+
+  /// What each marker last showed: kept on screen while its next image is
+  /// still being drawn, so a marker never blinks out as it changes.
+  final _shown = <String, PinImage>{};
+
+  /// A change waits to start until the images it moves through are drawn
+  /// (or for at most [_readyWait]), showing what was there meanwhile, so it
+  /// never plays half of it with shapes missing.
+  bool _startWhenReady = false;
+  Timer? _readyTimer;
+  static const _readyWait = Duration(milliseconds: 250);
+
+  /// More than this many changing at once (a big zoom step) fade instead.
+  static const _maxMorphs = 40;
+  late final AnimationController _appear = AnimationController(vsync: this, duration: const Duration(milliseconds: 280))
     ..addListener(() {
       if (mounted) setState(() {});
     });
 
   @override
   void dispose() {
+    _readyTimer?.cancel();
     _appear.dispose();
     super.dispose();
   }
@@ -286,18 +308,53 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with Sing
       labelWidth: (l) => images.priceWidth(l.pinPrice(widget.lang)),
     );
     final kinds = {for (final m in _marks) m.id: m.kind};
-    _fresh = {
+    final changed = {
       for (final e in kinds.entries)
         if (_drawnKinds[e.key] != e.value) e.key,
     };
-    // The first layout appears at once; only changes after it fade in.
-    if (_drawnKinds.isNotEmpty && _fresh.isNotEmpty && !MediaQuery.disableAnimationsOf(context)) {
-      _appear.forward(from: 0);
-    } else {
+    // A layout redone mid-change (the camera settles in two steps: the zoom,
+    // then the area) keeps the changes already under way.
+    final running = _appear.isAnimating;
+    final morphs = <String, bool>{
+      if (running)
+        for (final e in _morphs.entries)
+          if (kinds[e.key] == (e.value ? PinKind.price : PinKind.diamond)) e.key: e.value,
+    };
+    for (final id in changed) {
+      if (morphs.length >= _maxMorphs || id == widget.selected?.id) continue;
+      final before = _drawnKinds[id], now = kinds[id];
+      // Diamond to price grows; price back to diamond shrinks: either way
+      // one movement rather than one marker swapped for another.
+      if (before == PinKind.diamond && now == PinKind.price) morphs[id] = true;
+      if (before == PinKind.price && now == PinKind.diamond) morphs[id] = false;
+    }
+    _morphs = morphs;
+    _fresh = {
+      if (running)
+        for (final id in _fresh)
+          if (kinds[id] == _drawnKinds[id]) id,
+      ...changed,
+    };
+    // The first layout appears at once; only changes after it move.
+    if (_drawnKinds.isNotEmpty && changed.isNotEmpty && !MediaQuery.disableAnimationsOf(context)) {
+      _appear.stop();
+      _startWhenReady = true;
+      _readyTimer?.cancel();
+      _readyTimer = Timer(_readyWait, () {
+        if (mounted && _startWhenReady) _start();
+      });
+    } else if (!running) {
       _fresh = const {};
+      _morphs = const {};
     }
     _drawnKinds = kinds;
     return _marks;
+  }
+
+  void _start() {
+    _readyTimer?.cancel();
+    _startWhenReady = false;
+    _appear.forward(from: 0);
   }
 
   /// A cluster opens: the camera frames its listings, or steps in two zoom
@@ -322,7 +379,8 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with Sing
     final pins = _pinned;
     final marks = _layout(pins, images);
     final l10n = context.l10n;
-    final fade = _appear.isAnimating ? Curves.easeOut.transform(_appear.value) : 1.0;
+    final fade = _startWhenReady ? 0.0 : (_appear.isAnimating ? Curves.easeOut.transform(_appear.value) : 1.0);
+    final moving = _startWhenReady || _appear.isAnimating;
 
     final wanted = <String, Future<PinImage> Function()>{};
     String keyFor(PinMark m, {required bool chosen}) {
@@ -347,17 +405,52 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with Sing
       }
     }
 
+    /// The in-between shape for this frame, when [m] is turning from a
+    /// diamond into its price or back, and that shape is drawn.
+    PinImage? morphing(PinMark m) {
+      final toPrice = _morphs[m.id];
+      if (toPrice == null) return null;
+      final l = m.listing;
+      final label = l.pinPrice(widget.lang);
+      final bg = _colour(l);
+      final fg = MapPins.textOf(l);
+      // Drawn as soon as the change is known, so the first frames have them.
+      String keyAt(double t) => 'm|$label|${bg.toARGB32()}|${(t * 100).round()}';
+      for (final t in _morphSteps) {
+        wanted[keyAt(t)] = () => images.morph(label, background: bg, foreground: fg, t: t);
+      }
+      if (!moving) return null;
+      // How far along from diamond (0) to price (1) this frame is.
+      final p = toPrice ? fade : 1 - fade;
+      if (p >= 0.9) {
+        if (toPrice) return null;
+        final key = 'p|$label|${bg.toARGB32()}|false';
+        wanted[key] = () => images.price(label, background: bg, foreground: fg, selected: false);
+        return _icons[key];
+      }
+      if (p < 0.1) {
+        if (!toPrice) return null;
+        final key = 'd|${bg.toARGB32()}';
+        wanted[key] = () => images.diamond(bg);
+        return _icons[key];
+      }
+      return _icons[keyAt(_morphSteps.lastWhere((t) => t <= p + 0.1, orElse: () => _morphSteps.first))];
+    }
+
     Marker? marker(PinMark m) {
       final chosen = m.kind != PinKind.cluster && m.listing.id == widget.selected?.id;
-      final img = _icons[keyFor(m, chosen: chosen)];
+      final settled = _icons[keyFor(m, chosen: chosen)];
+      final between = morphing(m);
+      final img = between ?? settled ?? _shown[m.id];
       if (img == null) return null;
+      _shown[m.id] = img;
       final cluster = m.kind == PinKind.cluster;
       return Marker(
         markerId: MarkerId(m.id),
         position: LatLng(m.lat, m.lng),
         icon: img.icon,
         anchor: img.anchor,
-        alpha: _fresh.contains(m.id) ? 0.2 + 0.8 * fade : 1,
+        alpha: between != null || !_fresh.contains(m.id) ? 1 : 0.2 + 0.8 * fade,
         consumeTapEvents: true,
         // Prices above diamonds, clusters above both, the chosen one on top.
         zIndexInt: chosen ? 4 : (cluster ? 3 : (m.kind == PinKind.price ? 2 : 1)),
@@ -372,6 +465,15 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with Sing
     }
 
     final markers = <Marker>{for (final m in marks) ?marker(m)};
+    if (_startWhenReady && wanted.keys.every(_icons.containsKey)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _startWhenReady) _start();
+      });
+    }
+    if (_shown.length > marks.length * 2 + 64) {
+      final live = {for (final m in marks) m.id};
+      _shown.removeWhere((id, _) => !live.contains(id));
+    }
     _request(wanted);
 
     return Stack(

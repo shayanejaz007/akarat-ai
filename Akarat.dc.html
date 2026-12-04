@@ -3350,7 +3350,7 @@ const AI_TEXT = {
       title: { listening: 'Listening…', hearing: 'Listening…', finishing: 'One moment…', thinking: 'Thinking…', speaking: 'Speaking…', paused: 'Tap the circle to speak' },
       hint: {
         listening: 'Ask about property in Jordan. I answer when you pause.', hearing: 'I answer when you pause.', finishing: '',
-        thinking: 'Searching listings and sources.', speaking: 'Tap the circle to interrupt.', paused: ''
+        thinking: 'Searching listings and sources.', speaking: 'Just start talking to cut in, or tap the circle.', paused: ''
       },
       orb: { listening: 'Send what I said', hearing: 'Send what I said', finishing: 'One moment', thinking: 'Thinking', speaking: 'Interrupt and speak', paused: 'Start speaking' },
       lang: l => (l === 'ar' ? 'I’m speaking Arabic' : 'I’m speaking English'),
@@ -3428,7 +3428,7 @@ const AI_TEXT = {
       { text: 'Find a 3-bedroom apartment in Abdoun under 150,000 JOD.', icon: 'search' },
       { text: 'Where should I invest 50,000 JOD in Jordan?', icon: 'calc' },
       { text: 'Compare property investments in Amman and Aqaba.', icon: 'compare' },
-      { text: 'شو أفضل منطقة أشتري فيها شقة بعمان؟', icon: 'pin' }
+      { text: 'شو أفضل منطقة أشتري فيها شقة بعمّان؟', icon: 'pin' }
     ],
     removeCriterion: l => `Remove “${l}” from the search`,
     criteria: n => `Search criteria (${n})`, hide: 'Hide',
@@ -3471,7 +3471,7 @@ const AI_TEXT = {
       title: { listening: 'أستمع إليك…', hearing: 'أستمع إليك…', finishing: 'لحظة…', thinking: 'أفكّر…', speaking: 'أتكلّم…', paused: 'اضغط الدائرة لتتكلّم' },
       hint: {
         listening: 'اسأل عن العقارات في الأردن. أجيبك عندما تتوقف عن الكلام.', hearing: 'أجيبك عندما تتوقف عن الكلام.', finishing: '',
-        thinking: 'أبحث في الإعلانات والمصادر.', speaking: 'اضغط الدائرة لتقاطعني.', paused: ''
+        thinking: 'أبحث في الإعلانات والمصادر.', speaking: 'احكي بأي وقت لتقاطعني، أو اضغط الدائرة.', paused: ''
       },
       orb: { listening: 'أرسل ما قلته', hearing: 'أرسل ما قلته', finishing: 'لحظة', thinking: 'أفكّر', speaking: 'قاطِع وتكلّم', paused: 'ابدأ الكلام' },
       lang: l => (l === 'ar' ? 'أتكلّم العربية' : 'أتكلّم الإنجليزية'),
@@ -6061,7 +6061,7 @@ class Component extends DCLogic {
         : 'Search for the address, then drag the pin onto the exact building. The city and area update themselves.',
       addressText: s.addressText || '',
       onAddressInput: e => this.onAddressInput(e.target.value),
-      addressPlaceholder: ar ? 'مثلاً: دوار عبدون، عمان' : 'e.g. Abdoun Circle, Amman',
+      addressPlaceholder: ar ? 'مثلاً: دوار عبدون، عمّان' : 'e.g. Abdoun Circle, Amman',
       addressBusy: !!s.addressBusy,
       hasSuggestions: (s.suggestions || []).length > 0,
       suggestions: (s.suggestions || []).map(sg => ({
@@ -7752,7 +7752,10 @@ class Component extends DCLogic {
             { label: ar ? 'شروط الاستخدام' : 'Terms of use', href: `/${s.lang}/terms`, isLink: true, notLink: false, go: () => {} },
             { label: ar ? 'حذف بياناتك' : 'Delete your data', href: `/${s.lang}/data-deletion`, isLink: true, notLink: false, go: () => {} },
             { label: ar ? 'تواصل معنا' : 'Contact', go: () => { window.location.href = 'mailto:hello@akarat.ai'; } },
-            { label: ar ? 'الدعم' : 'Support', go: () => { window.location.href = 'mailto:support@akarat.ai'; } }
+            { label: ar ? 'الدعم' : 'Support', go: () => { window.location.href = 'mailto:support@akarat.ai'; } },
+            // The apps, once they are in the stores: the server finds their
+            // pages (lib/site.ts, appLinks) and hands them over here.
+            ...this.storeLinks(ar)
           ]
         }
       // The template shows a link as either an <a> (isLink) or a clickable
@@ -7760,6 +7763,16 @@ class Component extends DCLogic {
       // without an href was missing from the footer until this default.
       ].map(col => ({ ...col, links: col.links.map(l => ({ isLink: false, notLink: true, ...l })) }))
     };
+  }
+
+  storeLinks(ar) {
+    const apps = (typeof window !== 'undefined' && window.__AKARAT_APPS__) || {};
+    const safe = u => typeof u === 'string' && /^https:\/\/(apps\.apple\.com|play\.google\.com)\//.test(u);
+    const link = (label, href) => ({ label, href, isLink: true, notLink: false, go: () => {} });
+    return [
+      ...(safe(apps.ios) ? [link(ar ? 'التطبيق على آيفون' : 'App for iPhone', apps.ios)] : []),
+      ...(safe(apps.android) ? [link(ar ? 'التطبيق على أندرويد' : 'App for Android', apps.android)] : [])
+    ];
   }
 
   // One place decides what each nav item does, so the header and the floating
@@ -8719,9 +8732,19 @@ class Component extends DCLogic {
           this.setState({ tk: { ...tk, state: st } });
         },
         onFinal: text => this.tkAsk(text),
+        // Talked over the answer: the voice stops and it is their turn.
+        onBarge: () => {
+          const tk = this.state.tk;
+          if (!tk || tk.state !== 'speaking') return;
+          this._tkCut = true;
+          if (this._tkSay) this._tkSay.stop();
+          this.setState({ tk: { ...tk, state: 'hearing', note: '' } });
+        },
         onError: code => {
           const tk = this.state.tk;
-          if (!tk) return;
+          // Listening through an answer that could not go on: it is still
+          // read to the end.
+          if (!tk || tk.state === 'speaking') return;
           const V = AI_TEXT[this.state.lang === 'ar' ? 'ar' : 'en'].voice;
           // Silence is not a fault: the orb waits for a tap.
           this.setState({ tk: { ...tk, state: 'paused', note: code === 'no-speech' ? '' : (V[code] || V.other) } });
@@ -8732,6 +8755,9 @@ class Component extends DCLogic {
     if (!this._tkSay) this._tkSay = this.ADV.createSpeaker();
     // Inside the tap: Safari only speaks later if it has spoken in one.
     if (this._tkSay) this._tkSay.prime();
+    // Listening and speaking at once (to cut in): Safari otherwise plays the
+    // voice quietly, as in a phone call, while the microphone is open.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* older Safari */ }
     const lang = this.state.aiMicLang || this.state.lang;
     this._tkFrom = document.activeElement;
     this._tkRun = (this._tkRun || 0) + 1;
@@ -8773,12 +8799,20 @@ class Component extends DCLogic {
       if (!this.state.tk || run !== this._tkRun) return;
       // Spoken: the microphone opens again. Not spoken: the answer stays on
       // screen to be read, and the orb waits for a tap.
-      if (how === 'spoken') this.tkListen();
-      else this.setState({ tk: { ...this.state.tk, state: 'paused', note: T.noVoice } });
+      if (this._tkCut) return; // cut in on: their turn has begun
+      if (how === 'spoken') { this.tkListen(); return; }
+      this._tkVo.cancel();
+      this.setState({ tk: { ...this.state.tk, state: 'paused', note: T.noVoice } });
     };
     this.setState({ tk: { ...this.state.tk, state: 'speaking', reply } }, () => {
-      if (this._tkSay) this._tkSay.speak(reply, { onEnd: read });
-      else read('no-voice');
+      this._tkCut = false;
+      if (!this._tkSay) { read('no-voice'); return; }
+      this._tkSay.speak(reply, { onEnd: read });
+      // The microphone stays open while the answer is read, so they can
+      // talk over it; the answer heard back through the speakers does not
+      // count as them.
+      this._tkVo.cancel();
+      this._tkVo.start(this.state.tk.lang, { echo: this.ADV.createEchoFilter(reply) });
     });
   }
 
@@ -8805,6 +8839,7 @@ class Component extends DCLogic {
     this._tkRun = (this._tkRun || 0) + 1;
     if (this._tkVo) this._tkVo.cancel();
     if (this._tkSay) this._tkSay.stop();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch { /* older Safari */ }
     this.setState({ tk: null }, () => {
       const back = this._tkFrom;
       this._tkFrom = null;
@@ -10504,13 +10539,13 @@ class Component extends DCLogic {
     const areas = [...M.NEIGHBORHOODS.filter(n => n.city === 'amman'), ...M.CITIES.filter(c => c.id !== 'amman')]
       .slice(0, 18).map(a => ({
         name: this.loc(a),
-        sub: a.city ? (ar ? 'عمان' : 'Amman') : (ar ? 'مدينة' : 'City'),
+        sub: a.city ? (ar ? 'عمّان' : 'Amman') : (ar ? 'مدينة' : 'City'),
         go: () => this.setState({ query: (ar ? 'عقارات للبيع في ' : 'Properties for sale in ') + a.en }, () => this.submit(null, { fresh: true }))
       }));
 
     const examples = (ar ? [
       'فيلا في عبدون مع حديقة ومسبح بأقل من 900 ألف دينار',
-      'شقة 3 غرف نوم في عمان بأقل من 180 ألف دينار',
+      'شقة 3 غرف نوم في عمّان بأقل من 180 ألف دينار',
       'شقة مفروشة للإيجار في الصويفية'
     ] : [
       'Villa in Abdoun with a garden and pool under 900,000 JOD',

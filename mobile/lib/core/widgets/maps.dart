@@ -360,7 +360,8 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
   /// The same layout as the Google map's (pin_layout.dart), redone when the
   /// zoom settles on a new level, the listings change or another is chosen.
   List<PinMark> _layout(BuildContext context, List<Listing> pins, TextScaler scaler) {
-    final signature = '${_zoom.toStringAsFixed(2)}|${widget.selected?.id}|${widget.lang}|${pins.map((l) => l.id).join(',')}';
+    final signature =
+        '${_zoom.toStringAsFixed(2)}|${widget.selected?.id}|${widget.lang}|${pins.map((l) => l.id).join(',')}';
     if (signature == _laidOutFor) return _marks;
     _laidOutFor = signature;
     final style = context.text.labelMedium!.copyWith(fontWeight: FontWeight.w700, fontSize: 13);
@@ -419,7 +420,9 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => _openCluster(m),
-              child: Center(child: ClusterPin(count: count, colour: MapPins.ofAll(m.members), size: d)),
+              child: Center(
+                child: ClusterPin(count: count, colour: MapPins.ofAll(m.members), size: d),
+              ),
             ),
           ),
         );
@@ -540,7 +543,9 @@ class ClusterPin extends StatelessWidget {
           color: colour,
           shape: BoxShape.circle,
           border: Border.all(color: Colors.white, width: 2.5),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 4, offset: const Offset(0, 2))],
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 4, offset: const Offset(0, 2)),
+          ],
         ),
         child: Text(
           count > 999 ? '999+' : '$count',

@@ -558,9 +558,14 @@ class FakeSpeechService implements SpeechService {
   final SpeechFailure? failure;
   final List<String> locales;
   final listenedIn = <String>[];
+
+  /// For each listen, whether it was kept open through pauses (listening
+  /// for the listener to cut in while the advisor talks).
+  final keptOpen = <bool>[];
   void Function(String, bool)? _words;
   void Function(double)? _level;
   void Function(SpeechFailure)? _fail;
+  void Function()? _done;
 
   @override
   SpeechFailure? get lastFailure => failure;
@@ -578,16 +583,22 @@ class FakeSpeechService implements SpeechService {
     required void Function(double level) onLevel,
     required void Function(SpeechFailure failure) onFailure,
     required void Function() onDone,
+    bool keepOpen = false,
   }) async {
     listenedIn.add(localeId);
+    keptOpen.add(keepOpen);
     _words = onWords;
     _level = onLevel;
     _fail = onFailure;
+    _done = onDone;
   }
 
   void say(String words, {bool done = false}) => _words?.call(words, done);
   void level(double db) => _level?.call(db);
   void fail(SpeechFailure f) => _fail?.call(f);
+
+  /// The recogniser ends by itself (a long pause, its time limit).
+  void end() => _done?.call();
 
   @override
   Future<void> stop() async {}
