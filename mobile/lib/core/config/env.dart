@@ -46,14 +46,14 @@ class Env {
   /// pipeline, and its `/en|ar/property/<id>` pages are what shared links open.
   static const String siteUrl = String.fromEnvironment('SITE_URL', defaultValue: 'https://www.akarat.ai');
 
-  /// Raster map tiles (`{z}/{x}/{y}`). The default is OpenStreetMap's own
-  /// server, which needs no key and suits development and light use; its
-  /// usage policy asks heavy users to bring their own provider, so point this
-  /// at a commercial tile service (MapTiler, Stadia, Mapbox raster) for a
-  /// release with real traffic. Attribution is shown on every map.
+  /// Raster map tiles (`{z}`, `{x}`, `{y}`), drawn only where there is no
+  /// Google Maps key. The default is Esri's street map, which needs no key and
+  /// writes every place name in English: OpenStreetMap's own tiles write each
+  /// name in its local script, Hebrew a few kilometres west of the Jordan.
+  /// Any OSM-style server works here too. Attribution is shown on every map.
   static const String mapTileUrl = String.fromEnvironment(
     'MAP_TILE_URL',
-    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    defaultValue: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
   );
 
   /// Google Maps SDK keys, one per platform: Google Cloud restricts a key to

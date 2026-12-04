@@ -2,7 +2,7 @@
   "SUPABASE_URL": "https://your-project-ref.supabase.co",
   "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_xxx",
   "SITE_URL": "https://your-deployment.vercel.app",
-  "MAP_TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  "MAP_TILE_URL": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
   "GOOGLE_MAPS_ANDROID_KEY": "",
   "GOOGLE_MAPS_IOS_KEY": "",
   "PHONE_SIGNIN": "off",

@@ -103,16 +103,21 @@ Widget _tiles(BuildContext context, WidgetRef ref) {
   );
 }
 
+/// The credit a tile server asks for, from its address: Esri's street map
+/// or OpenStreetMap (which also covers any other OSM-based server).
+String tileAttribution(String url) =>
+    url.contains('arcgisonline.com') ? '© Esri, HERE, Garmin, © OpenStreetMap' : '© OpenStreetMap';
+
 Widget _attribution(BuildContext context) => Align(
   alignment: AlignmentDirectional.bottomEnd,
   child: Container(
     margin: const EdgeInsets.all(4),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(4)),
-    child: const Text(
-      '© OpenStreetMap',
+    child: Text(
+      tileAttribution(Env.mapTileUrl),
       textDirection: TextDirection.ltr,
-      style: TextStyle(fontSize: 10, color: Color(0xFF333333)),
+      style: const TextStyle(fontSize: 10, color: Color(0xFF333333)),
     ),
   ),
 );

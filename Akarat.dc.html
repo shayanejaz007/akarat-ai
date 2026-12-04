@@ -490,6 +490,11 @@
   img[style*="object-fit: cover"] { color: transparent; }
   /* A listing's call bar on a phone: the floating menu rises above it. */
   :root:has([data-callbar]) [data-fab] { bottom: calc(88px + env(safe-area-inset-bottom)) !important; }
+  :root:has([data-cmpbar]) [data-fab] { bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
+  /* A date box shows the date in words; the browser's own field sits over it,
+     invisible, so a tap still opens the system calendar. */
+  [data-datefield]:focus-within > [data-datefacade] { border-color: #007A3D !important; box-shadow: 0 0 0 3px rgba(0,122,61,0.16); }
+  [data-datefield] > input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
   @media (max-width: 520px) {
     [data-dactlabel] { display: none !important; }
     [data-dact] { width: 42px; height: 42px; padding: 0 !important; box-sizing: border-box; }
@@ -1709,12 +1714,67 @@
     <!-- ══════════════════ SAVED ══════════════════ -->
     <sc-if value="{{ isSaved }}" hint-placeholder-val="{{ false }}">
     <div data-savedpage="true" style="padding: 117px 6vw 120px;">
+      <sc-if value="{{ isCompare }}" hint-placeholder-val="{{ false }}">
+      <section data-compare="true">
+        <span role="button" tabIndex="0" onClick="{{ cmpBack }}" style="display: inline-flex; align-items: center; min-height: 40px; margin-bottom: 18px; font-size: 13.5px; font-weight: 400; color: var(--green-text); cursor: pointer;" style-hover="text-decoration: underline;">{{ cmpBackLabel }}</span>
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+          <span style="width: 20px; height: 1px; background: #CE1126; display: block;"></span>
+          <span style="font-size: 11px; font-weight: 400; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(var(--ink-rgb),0.64);">{{ cmpKicker }}</span>
+        </div>
+        <h1 style="margin: 0 0 22px; font-size: clamp(2rem, 3.4vw, 2.8rem); font-weight: 300; letter-spacing: -0.032em;">{{ cmpTitle }}</h1>
+        <sc-if value="{{ cmpBusy }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 48px 22px; text-align: center; font-size: 13.5px; font-weight: 300; color: rgba(var(--ink-rgb),0.64);">{{ cmpLoadingLabel }}</div>
+        </sc-if>
+        <sc-if value="{{ cmpEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 40px 22px; border-radius: 18px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.11); text-align: center; font-size: 14.5px; font-weight: 300; color: rgba(var(--ink-rgb),0.72);">{{ cmpEmptyText }}</div>
+        </sc-if>
+        <sc-if value="{{ cmpReady }}" hint-placeholder-val="{{ false }}">
+        <div data-cmpscroll="true" style="overflow-x: auto; border-radius: 22px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.11);">
+          <div role="table" aria-label="{{ cmpTitle }}" style="min-width: {{ cmpMinWidth }};">
+            <div role="row" style="display: grid; grid-template-columns: {{ cmpCols }}; align-items: stretch;">
+              <div role="columnheader" style="padding: 16px;"></div>
+              <sc-for list="{{ cmpHeads }}" as="h" hint-placeholder-count="3">
+                <div role="columnheader" style="position: relative; padding: 16px 12px 14px;">
+                  <div role="link" tabIndex="0" onClick="{{ h.open }}" onKeyDown="{{ h.openKey }}" style="cursor: pointer;">
+                    <div style="position: relative; height: 132px; border-radius: 14px; overflow: hidden; background-color: var(--placeholder);">
+                      <sc-if value="{{ h.hasCover }}" hint-placeholder-val="{{ false }}">
+                        <img loading="lazy" decoding="async" ref="{{ h.coverRef }}" alt="{{ h.title }}" style="width: 100%; height: 100%; object-fit: cover; display: block; filter: {{ h.coverFilter }};" />
+                      </sc-if>
+                      <span style="position: absolute; top: 8px; inset-inline-start: 8px; padding: 4px 9px; border-radius: 100px; background: #007A3D; color: #FFFFFF; font-size: 10px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase;">{{ h.badge }}</span>
+                    </div>
+                    <div style="margin-top: 10px; font-size: 14px; font-weight: 400; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">{{ h.title }}</div>
+                  </div>
+                  <span role="button" tabIndex="0" aria-label="{{ h.removeLabel }}" title="{{ h.removeLabel }}" onClick="{{ h.remove }}" style="position: absolute; top: 22px; inset-inline-end: 18px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.94); color: #1A1A1A; display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.18);" style-hover="background: #FFFFFF;">×</span>
+                </div>
+              </sc-for>
+            </div>
+            <sc-for list="{{ cmpLines }}" as="l" hint-placeholder-count="6">
+              <div role="row" data-cmprow="true" style="display: grid; grid-template-columns: {{ cmpCols }}; border-top: 1px solid rgba(var(--ink-rgb),0.08);">
+                <div role="rowheader" style="padding: 13px 16px; font-size: 12px; font-weight: 400; letter-spacing: 0.06em; color: rgba(var(--ink-rgb),0.64);">{{ l.label }}</div>
+                <sc-for list="{{ l.cells }}" as="c" hint-placeholder-count="3">
+                  <div role="cell" style="padding: 13px 12px; font-size: 14px; font-weight: {{ c.fw }}; color: {{ c.fg }}; font-variant-numeric: tabular-nums; line-height: 1.45;">
+                    <span>{{ c.v }}</span>
+                    <sc-if value="{{ c.top }}" hint-placeholder-val="{{ false }}"><span style="margin-inline-start: 6px; padding: 2px 7px; border-radius: 100px; background: rgba(0,122,61,0.1); font-size: 10.5px; font-weight: 500; letter-spacing: 0.04em;">{{ c.bestLabel }}</span></sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <p style="margin: 14px 2px 0; font-size: 12.5px; font-weight: 300; line-height: 1.6; color: rgba(var(--ink-rgb),0.56);">{{ cmpBestNote }} {{ cmpPayNote }}</p>
+        </sc-if>
+      </section>
+      </sc-if>
+      <sc-if value="{{ notCompare }}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
         <span style="width: 20px; height: 1px; background: #CE1126; display: block;"></span>
         <span style="font-size: 11px; font-weight: 400; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(var(--ink-rgb),0.64);">{{ savedKicker }}</span>
       </div>
       <h1 style="margin: 0 0 12px; font-size: clamp(2rem, 3.4vw, 2.8rem); font-weight: 300; letter-spacing: -0.032em;">{{ savedTitle }}</h1>
       <p style="margin: 0 0 26px; font-size: 15.5px; font-weight: 300; line-height: 1.7; color: rgba(var(--ink-rgb),0.64); max-width: 60ch; text-wrap: pretty;">{{ savedBody }}</p>
+      <sc-if value="{{ savedShowHint }}" hint-placeholder-val="{{ false }}">
+        <p data-cmphint="true" style="margin: -12px 0 22px; font-size: 13.5px; font-weight: 300; color: rgba(var(--ink-rgb),0.64);">{{ cmpHint }}</p>
+      </sc-if>
       <sc-if value="{{ savedSignedOut }}" hint-placeholder-val="{{ false }}">
         <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; padding: 14px 18px; border-radius: 14px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.1); font-size: 14px; font-weight: 300; color: rgba(var(--ink-rgb),0.72);">
           <span style="flex: 1 1 260px;">{{ savedLocalNote }}</span>
@@ -1752,6 +1812,10 @@
                 <sc-for list="{{ b.facts }}" as="ft" hint-placeholder-count="3"><span>{{ ft.v }}</span></sc-for>
                 <sc-if value="{{ b.hasPerSqm }}" hint-placeholder-val="{{ false }}"><span style="color: rgba(var(--ink-rgb),0.56);">{{ b.perSqm }}</span></sc-if>
               </div>
+              <span role="checkbox" tabIndex="0" aria-checked="{{ b.cmpCheck }}" title="{{ b.cmpTitle }}" onClick="{{ b.cmpToggle }}" onKeyDown="{{ b.cmpKey }}" data-cmptick="true" style="margin-top: 12px; display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 2px; font-size: 13px; font-weight: 400; cursor: pointer; opacity: {{ b.cmpOpacity }}; user-select: none;">
+                <span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 5px; box-sizing: border-box; border: 1.5px solid {{ b.cmpBoxEdge }}; background: {{ b.cmpBox }}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1;"><sc-if value="{{ b.cmpOn }}" hint-placeholder-val="{{ false }}">✓</sc-if></span>
+                <span>{{ b.cmpLabel }}</span>
+              </span>
             </div>
           </div>
         </sc-for>
@@ -1764,6 +1828,14 @@
         <p style="margin: 12px auto 24px; font-size: 14.5px; font-weight: 300; line-height: 1.65; color: rgba(var(--ink-rgb),0.64); max-width: 46ch; text-wrap: pretty;">{{ savedEmptyBody }}</p>
         <span role="button" tabIndex="0" onClick="{{ savedBrowse }}" style="display: inline-flex; align-items: center; padding: 13px 26px; border-radius: 100px; background: #007A3D; color: #FFFFFF; font-size: 13.5px; font-weight: 500; cursor: pointer; min-height: 46px; box-sizing: border-box;" style-hover="background: #CE1126; color: #FFFFFF;">{{ savedBrowseLabel }}</span>
       </div>
+      </sc-if>
+      </sc-if>
+      <sc-if value="{{ cmpBar }}" hint-placeholder-val="{{ false }}">
+        <div data-cmpbar="true" role="region" aria-label="{{ cmpTitle }}" style="position: fixed; z-index: 700; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; padding-block: 10px; padding-inline: 20px 10px; border-radius: 100px; background: var(--inverse); color: #FFFFFF; box-shadow: 0 12px 36px rgba(0,0,0,0.28); max-width: calc(100vw - 24px); box-sizing: border-box;">
+          <span aria-live="polite" style="font-size: 13.5px; font-weight: 300; white-space: nowrap;">{{ cmpBarText }}</span>
+          <span role="button" tabIndex="0" onClick="{{ cmpClear }}" style="font-size: 13px; font-weight: 300; color: rgba(255,255,255,0.72); cursor: pointer; padding: 8px 6px; white-space: nowrap;" style-hover="color: #FFFFFF;">{{ cmpClearLabel }}</span>
+          <span role="button" tabIndex="0" aria-disabled="{{ cmpGoDisabled }}" onClick="{{ cmpGo }}" onKeyDown="{{ cmpGoKey }}" data-cmpgo="true" style="padding: 11px 20px; border-radius: 100px; background: {{ cmpGoBg }}; color: {{ cmpGoFg }}; font-size: 13.5px; font-weight: 500; cursor: pointer; white-space: nowrap; min-height: 42px; box-sizing: border-box; display: inline-flex; align-items: center;">{{ cmpGoLabel }}</span>
+        </div>
       </sc-if>
     </div>
     </sc-if>
@@ -1895,11 +1967,17 @@
       <div data-filterbar="true" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 26px; padding: 14px; border-radius: 20px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.11);">
         <label style="display: grid; gap: 5px; flex: 1 1 150px;">
           <span style="font-size: 11px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(var(--ink-rgb),0.64);">{{ drLblCheckIn }}</span>
-          <input type="date" value="{{ drIn }}" min="{{ drToday }}" onChange="{{ drOnIn }}" style="padding: 10px 13px; border-radius: 12px; border: 1px solid rgba(var(--ink-rgb),0.16); background: var(--field); font-family: inherit; font-size: 14px; font-weight: 300; color: var(--ink); outline: none; min-height: 44px; box-sizing: border-box; width: 100%;" style-focus="border-color: #007A3D;" />
+          <div data-datefield="true" style="position: relative;">
+            <div data-datefacade="true" aria-hidden="true" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; border-radius: 12px; border: 1px solid rgba(var(--ink-rgb),0.16); background: var(--field); font-size: 14px; font-weight: 300; color: {{ drInFg }}; min-height: 44px; box-sizing: border-box; width: 100%;"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ drInText }}</span><span aria-hidden="true" style="flex: none; width: 16px; height: 16px; border: 1.5px solid currentColor; border-top-width: 4px; border-radius: 3px; box-sizing: border-box; opacity: 0.55;"></span></div>
+            <input type="date" value="{{ drIn }}" min="{{ drToday }}" onChange="{{ drOnIn }}" style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; box-sizing: border-box;" />
+          </div>
         </label>
         <label style="display: grid; gap: 5px; flex: 1 1 150px;">
           <span style="font-size: 11px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(var(--ink-rgb),0.64);">{{ drLblCheckOut }}</span>
-          <input type="date" value="{{ drOut }}" min="{{ drMinOut }}" onChange="{{ drOnOut }}" style="padding: 10px 13px; border-radius: 12px; border: 1px solid rgba(var(--ink-rgb),0.16); background: var(--field); font-family: inherit; font-size: 14px; font-weight: 300; color: var(--ink); outline: none; min-height: 44px; box-sizing: border-box; width: 100%;" style-focus="border-color: #007A3D;" />
+          <div data-datefield="true" style="position: relative;">
+            <div data-datefacade="true" aria-hidden="true" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; border-radius: 12px; border: 1px solid rgba(var(--ink-rgb),0.16); background: var(--field); font-size: 14px; font-weight: 300; color: {{ drOutFg }}; min-height: 44px; box-sizing: border-box; width: 100%;"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ drOutText }}</span><span aria-hidden="true" style="flex: none; width: 16px; height: 16px; border: 1.5px solid currentColor; border-top-width: 4px; border-radius: 3px; box-sizing: border-box; opacity: 0.55;"></span></div>
+            <input type="date" value="{{ drOut }}" min="{{ drMinOut }}" onChange="{{ drOnOut }}" style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; box-sizing: border-box;" />
+          </div>
         </label>
         <label style="display: grid; gap: 5px; flex: 1 1 130px;">
           <span style="font-size: 11px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(var(--ink-rgb),0.64);">{{ drLblGuests }}</span>
@@ -2645,7 +2723,10 @@
               <div data-svtwo="true" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <label data-svfield="preferred_date" style="display: grid; gap: 6px; align-content: start; ">
               <span style="font-size: 12px; font-weight: 400; color: rgba(var(--ink-rgb),0.72);">{{ svT.lblDate }}</span>
-              <input value="{{ svDate }}" onChange="{{ svOnDate }}" type="date" min="{{ svToday }}" max="{{ svLastDay }}" style="width: 100%; box-sizing: border-box; padding: 12px 13px; border-radius: 12px; border: 1px solid {{ svEdge.preferred_date }}; background: var(--field); font-family: inherit; font-size: 14.5px; font-weight: 300; color: var(--ink); outline: none; min-height: 46px;" style-focus="border-color: #007A3D;" />
+              <div data-datefield="true" style="position: relative;">
+            <div data-datefacade="true" aria-hidden="true" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 13px; border-radius: 12px; border: 1px solid {{ svEdge.preferred_date }}; background: var(--field); font-size: 14.5px; font-weight: 300; color: {{ svDateFg }}; min-height: 46px; box-sizing: border-box; width: 100%;"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ svDateText }}</span><span aria-hidden="true" style="flex: none; width: 16px; height: 16px; border: 1.5px solid currentColor; border-top-width: 4px; border-radius: 3px; box-sizing: border-box; opacity: 0.55;"></span></div>
+            <input type="date" value="{{ svDate }}" min="{{ svToday }}" max="{{ svLastDay }}" onChange="{{ svOnDate }}" style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; box-sizing: border-box;" />
+          </div>
               <sc-if value="{{ svHasErr.preferred_date }}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size: 12.5px; font-weight: 300; line-height: 1.5; color: var(--red-ink);">{{ svErr.preferred_date }}</div></sc-if>
             </label>
                 <label style="display: grid; gap: 6px; align-content: start;">
@@ -4255,6 +4336,25 @@ function viewHref(screen) {
   const v = VIEWS[screen];
   return v ? `${location.pathname}?view=${v}` : location.pathname;
 }
+// Comparing homes side by side: two to four saved listings, and a link that
+// opens the same comparison (?view=saved&compare=<id>,<id>).
+const CMP_MAX = 4;
+function compareHref(ids) {
+  return `${viewHref('saved')}&compare=${ids.map(encodeURIComponent).join(',')}`;
+}
+function compareIdsFromUrl() {
+  try {
+    const raw = new URLSearchParams(location.search).get('compare') || '';
+    return [...new Set(raw.split(',').map(x => x.trim()).filter(x => SAVED_ID.test(x)))].slice(0, CMP_MAX);
+  } catch (e) { return []; }
+}
+// The monthly repayment of a loan: the standard annuity formula.
+function monthlyRepayment(loan, ratePercent, years) {
+  const months = Math.round(years * 12);
+  if (!(loan > 0) || months <= 0) return 0;
+  const r = ratePercent / 100 / 12;
+  return r === 0 ? loan / months : loan * r / (1 - Math.pow(1 + r, -months));
+}
 
 /* ──────────────── language ────────────────
    Arabic is the default. This is a Jordanian marketplace, and most of the
@@ -4416,7 +4516,8 @@ class Component extends DCLogic {
     narrow: typeof window !== 'undefined' && window.innerWidth < 900,
     detail: null, detailCover: 0, lightbox: null,
     theme: (() => { try { const t = localStorage.getItem('akarat.theme'); return t === 'dark' || t === 'light' ? t : 'system'; } catch { return 'system'; } })(),
-    savedIds: typeof window === 'undefined' ? [] : readLocalSaved(), savedRows: null, savedLoading: false, savedError: '', descOpen: false, copiedPhone: false, copiedLink: false,
+    savedIds: typeof window === 'undefined' ? [] : readLocalSaved(), savedRows: null, savedLoading: false, savedError: '',
+    cmpIds: [], cmpOpen: false, cmpRows: null, cmpLoading: false, descOpen: false, copiedPhone: false, copiedLink: false,
     authMode: 'signin', authName: '', authEmail: '', authPassword: '',
     authMsg: '', authMsgKind: 'error', authBusy: false,
     // Phone sign-in: the chosen country, what was typed, the E.164 number the
@@ -4559,7 +4660,9 @@ class Component extends DCLogic {
     if (back === 'saved') this.loadSaved();
     this.scrollTop();
     if (push && typeof history !== 'undefined' && history.pushState) {
-      history.pushState({}, '', viewHref(back));
+      // Opened from a comparison: back to that comparison.
+      const ids = back === 'saved' && this.state.cmpOpen ? this.cmpOrder() : [];
+      history.pushState({}, '', ids.length >= 2 ? compareHref(ids) : viewHref(back));
     }
   }
 
@@ -4567,7 +4670,10 @@ class Component extends DCLogic {
   openViewFromUrl() {
     let view = null, id = null;
     try { const q = new URLSearchParams(location.search); view = q.get('view'); id = q.get('property'); } catch (e) { return; }
-    if (!id && view && VIEW_IDS.includes(view)) this.navTo(view, false, { push: false });
+    if (!id && view && VIEW_IDS.includes(view)) {
+      this.navTo(view, false, { push: false });
+      if (view === 'saved') this.compareFromUrl();
+    }
   }
 
   // Reads ?property=<id> and opens it. The listing may not be in the loaded
@@ -4593,13 +4699,25 @@ class Component extends DCLogic {
       let id = null, view = null;
       try { const q = new URLSearchParams(location.search); id = q.get('property'); view = q.get('view'); } catch (e) {}
       if (id) this.openFromUrl();
-      else if (view && VIEW_IDS.includes(view)) this.navTo(view, false, { push: false });
+      else if (view && VIEW_IDS.includes(view)) { this.navTo(view, false, { push: false }); if (view === 'saved') this.compareFromUrl(); }
       else if (this.state.screen === 'detail') this.closeListing(this.state.detail, { push: false });
       else if (this.state.screen !== 'home') this.navTo('home', false, { push: false });
     };
     window.addEventListener('popstate', this._pop);
     // A resized photo (sizedImg) that the server cannot produce falls back to
     // the original once, so a photo is never lost to the resizing.
+    if (!window.__akDatePick) {
+      window.__akDatePick = true;
+      const pick = el => { try { if (el && el.showPicker) el.showPicker(); } catch (e) {} };
+      document.addEventListener('click', e => {
+        const el = e.target;
+        if (el && el.tagName === 'INPUT' && el.type === 'date' && el.closest('[data-datefield]')) pick(el);
+      });
+      document.addEventListener('keydown', e => {
+        const el = e.target;
+        if ((e.key === 'Enter' || e.key === ' ') && el && el.tagName === 'INPUT' && el.type === 'date' && el.closest('[data-datefield]')) { e.preventDefault(); pick(el); }
+      });
+    }
     if (!window.__akImgFallback) {
       window.__akImgFallback = true;
       document.addEventListener('error', e => {
@@ -7228,9 +7346,7 @@ class Component extends DCLogic {
     const rate = val('rate', 7.5, 0, 30);
     const years = val('years', 25, 1, 40);
     const loan = price * (1 - down / 100);
-    const months = Math.round(years * 12);
-    const r = rate / 100 / 12;
-    const monthly = loan <= 0 ? 0 : r === 0 ? loan / months : loan * r / (1 - Math.pow(1 + r, -months));
+    const monthly = monthlyRepayment(loan, rate, years);
     const n = v => Math.round(v).toLocaleString('en-US');
     const set = k => e => this.setState({ [k]: String(e.target.value).replace(/[^\d.]/g, '').slice(0, 5) });
     const shown = (k, dflt) => (raw[k] == null ? String(dflt) : raw[k]);
@@ -7775,6 +7891,10 @@ class Component extends DCLogic {
       drToday: today,
       drIn: s.drIn, drOut: s.drOut, drGuests: s.drGuests,
       drMinOut: s.drIn ? addDays(s.drIn, 1) : addDays(today, 1),
+      drInText: s.drIn ? fmtDay(s.drIn, ar) : (ar ? 'أضف تاريخاً' : 'Add date'),
+      drOutText: s.drOut ? fmtDay(s.drOut, ar) : (ar ? 'أضف تاريخاً' : 'Add date'),
+      drInFg: s.drIn ? 'var(--ink)' : 'rgba(var(--ink-rgb),0.5)',
+      drOutFg: s.drOut ? 'var(--ink)' : 'rgba(var(--ink-rgb),0.5)',
       drOnIn: e => this.drFilter({ drIn: e.target.value }),
       drOnOut: e => this.drFilter({ drOut: e.target.value }),
       drOnGuests: e => this.drFilter({ drGuests: e.target.value }),
@@ -8035,6 +8155,159 @@ class Component extends DCLogic {
     }
   }
 
+  /* ── Compare homes ──
+     Ticked on the Saved page, two to four at a time; the comparison lines
+     them up attribute by attribute and marks the best value in each row. */
+  cmpOrder() {
+    const s = this.state;
+    const saved = new Set((s.savedRows || []).map(r => r.id));
+    const ids = s.cmpIds || [];
+    return (s.cmpOpen ? ids : ids.filter(id => saved.has(id))).slice(0, CMP_MAX);
+  }
+
+  toggleCompare(id) {
+    const ids = this.state.cmpIds || [];
+    if (ids.includes(id)) this.setState({ cmpIds: ids.filter(x => x !== id) });
+    else if (ids.length < CMP_MAX) this.setState({ cmpIds: [...ids, id] });
+  }
+
+  openCompare() {
+    const ids = this.cmpOrder();
+    if (ids.length < 2) return;
+    const byId = new Map((this.state.savedRows || []).map(r => [r.id, r]));
+    const rows = ids.map(id => byId.get(id)).filter(Boolean);
+    this.setState({ cmpOpen: true, cmpRows: rows.length === ids.length ? rows : null });
+    if (rows.length !== ids.length) this.loadCompare(ids);
+    this.scrollTop();
+    if (typeof history !== 'undefined' && history.pushState) history.pushState({}, '', compareHref(ids));
+  }
+
+  closeCompare() {
+    this.setState({ cmpOpen: false });
+    this.scrollTop();
+    if (typeof history !== 'undefined' && history.pushState) history.pushState({}, '', viewHref('saved'));
+  }
+
+  // A comparison link: the listings it names, whether or not this visitor
+  // saved them.
+  compareFromUrl() {
+    const ids = compareIdsFromUrl();
+    if (ids.length < 2) { this.setState({ cmpOpen: false }); return; }
+    this.setState({ cmpIds: ids, cmpOpen: true, cmpRows: null });
+    this.loadCompare(ids);
+  }
+
+  async loadCompare(ids) {
+    if (!this.db || !this.db.getPropertiesByIds) return;
+    this.setState({ cmpLoading: true });
+    try {
+      const rows = await this.db.getPropertiesByIds(ids);
+      this.setState({ cmpRows: rows, cmpLoading: false });
+    } catch (e) {
+      this.setState({ cmpRows: [], cmpLoading: false });
+    }
+  }
+
+  compareVals(ar) {
+    const s = this.state;
+    const n = this.cmpOrder().length;
+    const open = s.screen === 'saved' && s.cmpOpen;
+    const rows = open ? (s.cmpRows || []) : [];
+    const num = v => Math.round(v).toLocaleString('en-US');
+    const jod = v => (ar ? `${num(v)} د.أ` : `${num(v)} JOD`);
+    const dash = '—';
+    const typeName = id => { const t = this.M && (this.M.TYPES || []).find(x => x.id === id); return t ? t[ar ? 'ar' : 'en'] : (id || dash); };
+    const size = r => Number(r.area_sqm) || Number(r.land_sqm) || 0;
+    const isSale = r => r.deal === 'sale' && !r.price_on_request && Number(r.price_jod) > 0;
+    const days = r => { const at = Date.parse(r.published_at || r.created_at || ''); return Number.isFinite(at) ? Math.max(0, Math.floor((Date.now() - at) / 86400000)) : null; };
+    const sameDeal = rows.length > 1 && rows.every(r => r.deal === rows[0].deal);
+    const sameType = rows.length > 1 && rows.every(r => r.property_type === rows[0].property_type);
+    // One row of the table. `score` gives each home a number to rank by
+    // (null when it has none); `better` is 'low' or 'high'.
+    const line = (label, text, score, better) => {
+      const nums = score ? rows.map(score) : [];
+      const valid = nums.filter(v => v != null && Number.isFinite(v));
+      const spread = valid.length >= 2 && Math.min(...valid) !== Math.max(...valid);
+      const best = spread ? (better === 'low' ? Math.min(...valid) : Math.max(...valid)) : null;
+      return {
+        label,
+        cells: rows.map((r, i) => {
+          const top = best != null && nums[i] === best;
+          return { v: text(r) || dash, fg: top ? 'var(--green-text)' : 'inherit', fw: top ? '500' : '300', top, bestLabel: ar ? 'الأفضل' : 'Best' };
+        })
+      };
+    };
+    const lines = !rows.length ? [] : [
+      line(ar ? 'السعر' : 'Price', r => this.priceText(r, 'long'),
+        sameDeal ? r => (r.price_on_request ? null : Number(r.price_jod) || null) : null, 'low'),
+      line(ar ? 'السعر للمتر' : 'Price per m²', r => (isSale(r) && size(r) ? (ar ? `${num(r.price_jod / size(r))} د.أ/م²` : `${num(r.price_jod / size(r))} JOD/m²`) : ''),
+        // Ranked only between homes of one type: land and flats are priced
+        // per metre on different scales.
+        sameType ? r => (isSale(r) && size(r) ? Number(r.price_jod) / size(r) : null) : null, 'low'),
+      line(ar ? 'القسط الشهري التقديري' : 'Est. monthly payment', r => (isSale(r) && !CLOSED.includes(r.status) ? jod(monthlyRepayment(Number(r.price_jod) * 0.8, 7.5, 25)) : ''),
+        r => (isSale(r) && !CLOSED.includes(r.status) ? Number(r.price_jod) : null), 'low'),
+      line(ar ? 'نوع العقار' : 'Property type', r => typeName(r.property_type)),
+      line(ar ? 'غرف النوم' : 'Bedrooms', r => (r.bedrooms ? String(r.bedrooms) : ''), r => Number(r.bedrooms) || null, 'high'),
+      line(ar ? 'الحمّامات' : 'Bathrooms', r => (r.bathrooms ? String(r.bathrooms) : ''), r => Number(r.bathrooms) || null, 'high'),
+      line(ar ? 'المساحة' : 'Floor area', r => (r.area_sqm ? (ar ? `${num(r.area_sqm)} م²` : `${num(r.area_sqm)} m²`) : ''), r => Number(r.area_sqm) || null, 'high'),
+      line(ar ? 'مساحة الأرض' : 'Land', r => (r.land_sqm ? (ar ? `${num(r.land_sqm)} م²` : `${num(r.land_sqm)} m²`) : ''), r => Number(r.land_sqm) || null, 'high'),
+      line(ar ? 'الموقع' : 'Location', r => this.placeOfIds(r.city_id, r.neighborhood_id) || (ar ? 'الأردن' : 'Jordan')),
+      line(ar ? 'مدة العرض' : 'On Akarat', r => { const d = days(r); return d == null ? '' : ar ? (d === 0 ? 'اليوم' : d === 1 ? 'يوم واحد' : d === 2 ? 'يومان' : d <= 10 ? `${d} أيام` : `${d} يوماً`) : (d === 0 ? 'Today' : d === 1 ? '1 day' : `${d} days`); }),
+      line(ar ? 'المشاهدات' : 'Views', r => (Number(r.views) ? num(Number(r.views)) : '')),
+      line(ar ? 'الحالة' : 'Status', r => (CLOSED.includes(r.status) ? (r.status === 'rented' ? (ar ? 'مؤجَّر' : 'Rented') : (ar ? 'مباع' : 'Sold')) : (ar ? 'متاح' : 'Available')))
+    ].filter(l => l.cells.some(c => c.v !== dash));
+    const goLabel = n < 2
+      ? (ar ? 'اختر عقاراً آخر للمقارنة' : 'Pick one more to compare')
+      : ar ? (n === 2 ? 'قارن العقارين' : `قارن ${n} عقارات`) : `Compare ${n} homes`;
+    return {
+      cmpBar: s.screen === 'saved' && !s.cmpOpen && n > 0,
+      cmpBarText: ar ? `اخترت ${n} من ${CMP_MAX}` : `${n} of ${CMP_MAX} picked`,
+      cmpGoLabel: goLabel,
+      cmpCanGo: n >= 2,
+      cmpGoDisabled: n >= 2 ? 'false' : 'true',
+      cmpGoBg: n >= 2 ? '#007A3D' : 'rgba(var(--ink-rgb),0.12)',
+      cmpGoFg: n >= 2 ? '#FFFFFF' : 'rgba(var(--ink-rgb),0.56)',
+      cmpGo: () => this.openCompare(),
+      cmpGoKey: e => { if (e && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.openCompare(); } },
+      cmpClearLabel: ar ? 'إلغاء التحديد' : 'Clear',
+      cmpClear: () => this.setState({ cmpIds: [] }),
+      cmpHint: ar ? 'حدّد من 2 إلى 4 عقارات لتقارن بينها جنباً إلى جنب.' : 'Tick two to four homes to compare them side by side.',
+      savedShowHint: s.screen === 'saved' && !s.cmpOpen && (s.savedRows || []).length >= 2,
+      isCompare: open,
+      notCompare: !open,
+      cmpKicker: ar ? 'مقارنة' : 'Compare',
+      cmpTitle: ar ? 'قارن العقارات' : 'Compare homes',
+      cmpBackLabel: ar ? '→ العودة إلى المحفوظات' : '← Back to saved homes',
+      cmpBack: () => this.closeCompare(),
+      cmpBusy: open && (s.cmpLoading || s.cmpRows == null),
+      cmpLoadingLabel: ar ? 'جارٍ التحميل…' : 'Loading…',
+      cmpEmpty: open && !s.cmpLoading && s.cmpRows != null && rows.length < 2,
+      cmpEmptyText: ar ? 'لم نعد نجد هذه العقارات. اختر غيرها من محفوظاتك.' : 'These homes could not be found any more. Pick others from your saved homes.',
+      cmpReady: open && rows.length >= 2,
+      cmpCols: `minmax(118px, 170px) repeat(${Math.max(rows.length, 1)}, minmax(170px, 1fr))`,
+      cmpMinWidth: `${170 + rows.length * 190}px`,
+      cmpBestNote: ar ? 'الأخضر هو الأفضل في كل صف: الأقل سعراً، والأكبر مساحة، والأكثر غرفاً.' : 'Green marks the best in each row: the lowest price, the most space, the most rooms.',
+      cmpPayNote: ar ? 'القسط بدفعة أولى 20% وفائدة 7.5% لمدة 25 سنة. تقدير فقط.' : 'Payments assume 20% down, 7.5% interest over 25 years. Estimates only.',
+      cmpHeads: rows.map(r => {
+        const c = this.cardOf(r);
+        const left = (s.cmpIds || []).filter(x => x !== r.id);
+        return {
+          title: c.title, price: c.price, place: c.place, badge: c.badge, hasCover: c.hasCover, coverRef: c.coverRef, coverFilter: c.coverFilter,
+          open: () => this.openListing(r),
+          openKey: e => { if (e && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.openListing(r); } },
+          removeLabel: ar ? 'أزل من المقارنة' : 'Remove from comparison',
+          remove: e => {
+            if (e) { e.stopPropagation(); e.preventDefault(); }
+            if (left.length < 2) { this.setState({ cmpIds: left }); this.closeCompare(); return; }
+            this.setState({ cmpIds: left, cmpRows: (s.cmpRows || []).filter(x => x.id !== r.id) });
+            if (typeof history !== 'undefined' && history.replaceState) history.replaceState({}, '', compareHref(left));
+          }
+        };
+      }),
+      cmpLines: lines
+    };
+  }
+
   openLegal(doc) {
     this.setState({ screen: 'legal', legalDoc: doc, menuOpen: false });
     this.scrollTop();
@@ -8174,7 +8447,7 @@ class Component extends DCLogic {
       return;
     }
     if (id === 'saved') {
-      this.setState({ ...patch, screen: 'saved', detail: null });
+      this.setState({ ...patch, screen: 'saved', detail: null, cmpOpen: false });
       this.scrollTop();
       this.loadSaved();
       return;
@@ -8301,7 +8574,24 @@ class Component extends DCLogic {
       savedLoadingLabel: ar ? 'جارٍ التحميل…' : 'Loading…',
       savedHasError: !!s.savedError,
       savedErrorText: ar ? 'تعذّر تحميل المحفوظات. حاول مجدداً.' : 'Your saved homes could not be loaded. Try again.',
-      savedCards: rows.map(r => this.cardOf(r)),
+      savedCards: rows.map(r => {
+        const c = this.cardOf(r);
+        const picked = (s.cmpIds || []).includes(r.id);
+        const full = !picked && (s.cmpIds || []).length >= CMP_MAX;
+        const flip = e => { if (e) { e.stopPropagation(); e.preventDefault(); } if (!full) this.toggleCompare(r.id); };
+        return {
+          ...c,
+          cmpOn: picked,
+          cmpCheck: picked ? 'true' : 'false',
+          cmpLabel: ar ? 'قارن' : 'Compare',
+          cmpTitle: full ? (ar ? `يمكن مقارنة ${CMP_MAX} عقارات كحد أقصى` : `Up to ${CMP_MAX} homes at a time`) : (ar ? 'أضف إلى المقارنة' : 'Add to comparison'),
+          cmpBox: picked ? '#007A3D' : 'transparent',
+          cmpBoxEdge: picked ? '#007A3D' : 'rgba(var(--ink-rgb),0.36)',
+          cmpOpacity: full ? '0.45' : '1',
+          cmpToggle: flip,
+          cmpKey: e => { if (e && (e.key === 'Enter' || e.key === ' ')) flip(e); }
+        };
+      }),
       savedHasCards: rows.length > 0,
       savedNone: !loading && !s.savedError && rows.length === 0,
       savedEmptyTitle: ar ? 'لا شيء محفوظ بعد' : 'Nothing saved yet',
@@ -9950,8 +10240,13 @@ class Component extends DCLogic {
     const L = await this.exLeaflet();
     const map = L.map(el, { zoomControl: false, minZoom: 6, maxZoom: 19 }).setView([center.lat, center.lng], 7);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    // Esri's street map: names are written in English everywhere, where
+    // OpenStreetMap's own tiles write each place in its local script (Hebrew
+    // a few kilometres west of the Jordan). Only drawn when Google Maps is
+    // not available.
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, maxNativeZoom: 19,
+      attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
     }).addTo(map);
     const group = L.layerGroup().addTo(map);
     return {
@@ -10358,6 +10653,8 @@ class Component extends DCLogic {
 
       svDate: f ? f.preferred_date : '',
       svOnDate: e => this.svSet({ preferred_date: e.target.value }),
+      svDateText: f && f.preferred_date ? fmtDay(f.preferred_date, ar) : (ar ? 'اختر تاريخاً' : 'Pick a date'),
+      svDateFg: f && f.preferred_date ? 'var(--ink)' : 'rgba(var(--ink-rgb),0.5)',
       svToday: today,
       svLastDay: isoOf(last),
       svWindow: f ? f.preferred_window : 'any',
@@ -10752,6 +11049,7 @@ class Component extends DCLogic {
       ...this.voVals(ar),
       ...this.tkVals(ar),
       ...this.savedVals(ar, onHero),
+      ...this.compareVals(ar),
       nav: [
         { id: 'explore', label: EX_TEXT[ar ? 'ar' : 'en'].title },
         { id: 'buy', label: L.buy }, { id: 'rent', label: L.rent }, { id: 'daily', label: L.daily },
@@ -10804,6 +11102,8 @@ class Component extends DCLogic {
         steps: empty, vocab: empty, vocabChips: empty, pledges: empty, ownerSteps: empty,
         dashUser: '',
         marketKicker: '', marketHeading: '', isBrowse: false, hasFeatured: false,
+        cmpBar: false, cmpBarText: '', cmpGoLabel: '', cmpCanGo: false, cmpGoDisabled: 'true', cmpGoBg: 'transparent', cmpGoFg: 'inherit', cmpGo: () => {}, cmpGoKey: () => {}, cmpClearLabel: '', cmpClear: () => {}, cmpHint: '', savedShowHint: false,
+        isCompare: false, notCompare: true, cmpKicker: '', cmpTitle: '', cmpBackLabel: '', cmpBack: () => {}, cmpBusy: false, cmpLoadingLabel: '', cmpEmpty: false, cmpEmptyText: '', cmpReady: false, cmpCols: '1fr', cmpMinWidth: '0', cmpBestNote: '', cmpPayNote: '', cmpHeads: empty, cmpLines: empty,
         isSaved: false, savedCards: empty, savedHasCards: false, savedNone: false, savedBusy: false, savedHasError: false, savedSignedOut: false, savedHasCount: false, savedCountLabel: '', savedNavLabel: '', savedNavIcon: 'assets/icons/heart.svg', savedNavFg: 'inherit', goSaved: () => {}, goSavedKey: () => {},
         browseCards: empty, hasBrowse: false, browseEmpty: false,
         browseKicker: '', browseTitle: '', browseBody: '',

@@ -15,6 +15,7 @@ import '../../core/widgets/segmented_pill.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/state_views.dart';
 import '../../shared/models/account_models.dart';
+import '../../shared/models/listing.dart';
 import '../../shared/repositories/account_repositories.dart';
 import '../../shared/services/supabase_providers.dart';
 import '../../shared/widgets/property_card.dart';
@@ -23,6 +24,7 @@ import '../ai_search/presentation/ai_search_controller.dart';
 import '../ai_search/presentation/constraint_chips.dart';
 import '../property_details/property_details_screen.dart';
 import '../saved_searches/saved_searches_providers.dart';
+import 'compare_screen.dart';
 import 'favorites_controller.dart';
 
 enum _Tab { properties, searches }
@@ -41,6 +43,30 @@ class SavedScreen extends ConsumerStatefulWidget {
 
 class _SavedScreenState extends ConsumerState<SavedScreen> {
   late _Tab _tab = _fromQuery(widget.initialTab) ?? _Tab.properties;
+
+  /// Ticking homes to compare: on while [_picking], in the order ticked.
+  bool _picking = false;
+  final List<String> _picked = [];
+
+  void _togglePick(String id) => setState(() {
+    if (_picked.contains(id)) {
+      _picked.remove(id);
+    } else if (_picked.length < compareMax) {
+      _picked.add(id);
+    }
+  });
+
+  void _stopPicking() => setState(() {
+    _picking = false;
+    _picked.clear();
+  });
+
+  void _openCompare(List<Listing> all) {
+    final byId = {for (final l in all) l.id: l};
+    final homes = [for (final id in _picked) ?byId[id]];
+    if (homes.length < 2) return;
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CompareScreen(homes: homes))));
+  }
 
   static _Tab? _fromQuery(String? q) => switch (q) {
     'searches' => _Tab.searches,
@@ -73,7 +99,26 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     final inset = Layout.inset(context, max: Layout.grid);
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final pillHeight = 34 * scaler.scale(1) < 40 ? 40.0 : 34 * scaler.scale(1);
+    final ar = context.lang == 'ar';
+    final listings = _tab == _Tab.properties
+        ? ref.watch(favoriteListingsProvider).value?.listings ?? const <Listing>[]
+        : const <Listing>[];
+    final n = _picked.where((id) => listings.any((l) => l.id == id)).length;
     return Scaffold(
+      floatingActionButton: _picking && _tab == _Tab.properties
+          ? FloatingActionButton.extended(
+              key: const Key('compare-go'),
+              backgroundColor: n >= 2 ? context.colors.forest : context.colors.surfaceRaised,
+              foregroundColor: n >= 2 ? context.colors.onForest : context.colors.inkMuted,
+              onPressed: n >= 2 ? () => _openCompare(listings) : null,
+              icon: const Icon(Icons.compare_arrows_rounded),
+              label: Text(
+                n < 2
+                    ? (ar ? 'اختر ${n == 0 ? 'عقارين' : 'عقاراً آخر'}' : (n == 0 ? 'Pick two homes' : 'Pick one more'))
+                    : (ar ? (n == 2 ? 'قارن العقارين' : 'قارن $n عقارات') : 'Compare $n homes'),
+              ),
+            )
+          : null,
       body: RefreshIndicator.adaptive(
         edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight + pillHeight + Space.md,
         onRefresh: _refresh,
@@ -146,25 +191,112 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
       ];
     }
 
+    final ar = context.lang == 'ar';
     return async.when(
       skipLoadingOnReload: true,
       data: (data) => [
         ?noticeSliver,
+        if (data.listings.length >= 2)
+          SliverPadding(
+            padding: inset.copyWith(top: 0, bottom: Space.xs),
+            sliver: SliverToBoxAdapter(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _picking
+                          ? (ar ? 'حدّد من 2 إلى $compareMax عقارات' : 'Tick two to $compareMax homes')
+                          : (ar ? 'قارن بين عقاراتك جنباً إلى جنب' : 'Compare your homes side by side'),
+                      style: context.text.bodySmall?.copyWith(color: c.inkMuted),
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const Key('compare-toggle'),
+                    onPressed: _picking ? _stopPicking : () => setState(() => _picking = true),
+                    icon: Icon(_picking ? Icons.close_rounded : Icons.compare_arrows_rounded, size: 18),
+                    label: Text(_picking ? (ar ? 'إلغاء' : 'Cancel') : (ar ? 'قارن' : 'Compare')),
+                  ),
+                ],
+              ),
+            ),
+          ),
         SliverPadding(
           padding: inset.copyWith(top: Space.xs),
           sliver: SliverCardList(
             itemCount: data.listings.length,
             itemBuilder: (context, i) {
               final listing = data.listings[i];
+              final picked = _picked.contains(listing.id);
+              final full = !picked && _picked.length >= compareMax;
+              final card = PropertyCard(
+                key: ValueKey(listing.id),
+                listing: listing,
+                heroTag: 'saved-${listing.id}',
+                onTap: _picking
+                    ? () {
+                        if (!full) _togglePick(listing.id);
+                      }
+                    : () => openProperty(context, listing, hero: 'saved-${listing.id}'),
+              );
               return Reveal(
                 index: i,
                 id: 'saved-${listing.id}',
-                child: PropertyCard(
-                  key: ValueKey(listing.id),
-                  listing: listing,
-                  heroTag: 'saved-${listing.id}',
-                  onTap: () => openProperty(context, listing, hero: 'saved-${listing.id}'),
-                ),
+                child: !_picking
+                    ? card
+                    : Stack(
+                        children: [
+                          Opacity(opacity: full ? 0.5 : 1, child: card),
+                          // The photo's bottom start corner, which nothing
+                          // else uses: the photo sits inside the card's
+                          // padding (Space.xs) at 16:10.5.
+                          Positioned.fill(
+                            child: LayoutBuilder(
+                              builder: (context, box) {
+                                final photoBottom = Space.xs + (box.maxWidth - 2 * Space.xs) * 10.5 / 16;
+                                return Stack(
+                                  children: [
+                                    PositionedDirectional(
+                                      top: photoBottom - Space.sm - 36,
+                                      start: Space.xs + Space.sm,
+                                      child: Semantics(
+                                        checked: picked,
+                                        label: ar ? 'أضف إلى المقارنة' : 'Add to comparison',
+                                        child: GestureDetector(
+                                          key: Key('compare-pick-${listing.id}'),
+                                          onTap: full ? null : () => _togglePick(listing.id),
+                                          child: AnimatedContainer(
+                                            duration: Motion.fast,
+                                            width: 36,
+                                            height: 36,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: picked ? c.forest : Colors.white.withValues(alpha: 0.94),
+                                              border: Border.all(
+                                                color: picked ? c.forest : const Color(0xFF8A8A8A),
+                                                width: 2,
+                                              ),
+                                              boxShadow: const [
+                                                BoxShadow(
+                                                  color: Color(0x33000000),
+                                                  blurRadius: 8,
+                                                  offset: Offset(0, 2),
+                                                ),
+                                              ],
+                                            ),
+                                            child: picked
+                                                ? Icon(Icons.check_rounded, size: 18, color: c.onForest)
+                                                : null,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
               );
             },
           ),
