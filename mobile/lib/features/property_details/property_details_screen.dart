@@ -855,6 +855,8 @@ class _Specs extends StatelessWidget {
       if (listing.bedrooms == 0) (Icons.bed_outlined, t.specBeds, '0'),
       if (listing.landSqm != null && listing.areaSqm != null)
         (Icons.landscape_outlined, t.specLand, Fmt.area(listing.landSqm!, lang: lang)),
+      if (listing.pricePerSqm case final per?)
+        (Icons.square_foot_rounded, t.specPricePerSqm, t.pricePerSqmValue(Fmt.number(per))),
       if (listing.yearBuilt != null) (Icons.event_outlined, t.specYear, '${listing.yearBuilt}'),
       if (listing.updatedAt != null && listing.updatedAt!.difference(listing.createdAt).inHours > 1)
         (Icons.update_rounded, t.specUpdated, Fmt.date(listing.updatedAt!, lang: lang))

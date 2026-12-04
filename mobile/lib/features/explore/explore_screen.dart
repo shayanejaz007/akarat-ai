@@ -12,6 +12,7 @@ import '../../core/widgets/listing_image.dart';
 import '../../core/widgets/map_layer.dart';
 import '../../core/widgets/maps.dart';
 import '../../core/widgets/motion.dart';
+import '../../core/widgets/pin_layout.dart' show MapView;
 import '../../core/widgets/segmented_pill.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/state_views.dart';
@@ -21,6 +22,7 @@ import '../../shared/models/listing.dart';
 import '../../shared/models/listing_filters.dart';
 import '../../shared/reference/market_data.dart';
 import '../../shared/reference/places.dart';
+import '../../shared/repositories/listings_repository.dart';
 import '../../shared/widgets/property_card.dart';
 import '../property_details/property_details_screen.dart';
 import '../tour/tour.dart';
@@ -45,6 +47,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   double _cardFraction = 0;
   bool _map = true;
   Listing? _selected;
+
+  /// The map's area on screen, once it has settled; null before that.
+  MapView? _view;
+  String _cardsShown = '';
 
   /// The card swiped to last; the map follows it.
   Listing? _focus;
@@ -154,7 +160,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 
   Future<void> _openFilters() async {
-    final next = await showFiltersSheet(context, ref.read(exploreFiltersProvider));
+    final repo = ref.read(listingsRepositoryProvider);
+    final next = await showFiltersSheet(context, ref.read(exploreFiltersProvider), counter: repo.count);
     if (next != null) ref.read(exploreFiltersProvider.notifier).replace(next);
   }
 
@@ -223,20 +230,40 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final all = async.value ?? const <Listing>[];
     final pinned = all.where((x) => x.hasCoordinates).toList();
     // Cards follow the pins first; listings without a location come after.
-    final rows = [...pinned, ...all.where((x) => !x.hasCoordinates)];
+    final allRows = [...pinned, ...all.where((x) => !x.hasCoordinates)];
+    // Once the map has settled, the cards and the count follow what is on
+    // screen, as the reader pans and zooms. The chosen listing stays in.
+    final view = _view;
+    final rows = view == null
+        ? allRows
+        // Listings without a location stay at the end, said to be off the
+        // map: the area on screen can only narrow down the ones it can show.
+        : allRows.where((x) => !x.hasCoordinates || view.contains(x) || x.id == _selected?.id).toList();
+    final inView = view == null ? pinned.length : pinned.where(view.contains).length;
     final targets = ref.watch(tourTargetsProvider);
     final pad = MediaQuery.paddingOf(context);
     final width = MediaQuery.sizeOf(context).width;
     final inset = Layout.inset(context, max: Layout.reading);
     final cards = _cardController(width);
     // New results: back to the first card, nothing selected.
-    final signature = rows.map((x) => x.id).join(',');
+    final signature = allRows.map((x) => x.id).join(',');
     if (signature != _cardsFor) {
       _cardsFor = signature;
       _selected = null;
       _focus = null;
+    }
+    // The map moved: the cards keep the chosen listing in view, or start
+    // again from the first one on screen.
+    final shown = rows.map((x) => x.id).join(',');
+    if (shown != _cardsShown) {
+      _cardsShown = shown;
+      final at = math.max(0, rows.indexWhere((x) => x.id == _selected?.id));
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_cards?.hasClients ?? false) _cards!.jumpToPage(0);
+        if ((_cards?.hasClients ?? false) && (_cards!.page?.round() ?? -1) != at) {
+          _cardsFollowingMap = true;
+          _cards!.jumpToPage(at);
+          _cardsFollowingMap = false;
+        }
       });
     }
     final selected = rows.where((x) => x.id == _selected?.id).firstOrNull;
@@ -252,8 +279,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               selected: selected,
               focus: _focus,
               onSelect: (x) => unawaited(_selectFromMap(x, rows)),
+              onView: (v) {
+                if (mounted) setState(() => _view = v);
+              },
               topInset: pad.top + 150,
-              bottomInset: (rows.isEmpty ? 72 : cardHeight + 72) + MediaQuery.paddingOf(context).bottom,
+              // Fixed while panning: a padding that changed with the cards
+              // would move the camera, and the camera the cards.
+              bottomInset: (allRows.isEmpty ? 72 : cardHeight + 72) + MediaQuery.paddingOf(context).bottom,
             ),
           ),
           // Keeps the status bar legible over any map.
@@ -343,7 +375,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               )
                             : Semantics(
                                 liveRegion: true,
-                                child: Text(l.mapCount(pinned.length), style: context.text.labelMedium),
+                                child: Text(
+                                  inView < pinned.length
+                                      ? l.mapInView(inView, pinned.length)
+                                      : l.mapCount(pinned.length),
+                                  style: context.text.labelMedium,
+                                ),
                               ),
                       ),
                     ),
@@ -628,7 +665,7 @@ class _MapCard extends StatelessWidget {
     final l = context.l10n;
     final lang = context.lang;
     final place = listing.place(lang);
-    final colour = listing.isClosed ? MapPins.closed : (listing.isRent ? MapPins.rent : MapPins.sale);
+    final colour = MapPins.of(listing);
     return Material(
       color: c.surface,
       elevation: selected ? 6 : 3,

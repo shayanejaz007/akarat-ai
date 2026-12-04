@@ -292,6 +292,19 @@ class Listing {
   /// means on the website's search results.
   DateTime get freshness => updatedAt ?? publishedAt ?? createdAt;
 
+  /// Listed in the last seven days and still open: cards flag it "New".
+  bool isNewAt(DateTime now) => !isClosed && now.difference(publishedAt ?? createdAt).inDays < 7;
+  bool get isNew => isNewAt(DateTime.now());
+
+  /// The asking price per square metre, for a sale with a published price
+  /// and a size: what buyers in Jordan compare on. Built area, or the land
+  /// for a plot.
+  int? get pricePerSqm {
+    final size = areaSqm ?? landSqm;
+    if (isRent || isDaily || priceOnRequest || priceJod <= 0 || size == null || size <= 0) return null;
+    return (priceJod / size).round();
+  }
+
   static int? _int(Object? v) => switch (v) {
     final int i => i,
     final num n => n.round(),

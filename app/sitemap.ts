@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listActiveListings } from "../lib/listing-server";
+import { SITE_URL } from "../lib/site";
 
 /**
  * Dynamic sitemap.
@@ -11,7 +12,7 @@ import { listActiveListings } from "../lib/listing-server";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const SITE = "https://akarat.ai";
+  const SITE = SITE_URL;
   const now = new Date();
 
   const roots: MetadataRoute.Sitemap = [

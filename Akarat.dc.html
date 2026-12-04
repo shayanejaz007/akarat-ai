@@ -28,22 +28,22 @@
 <helmet>
 <title>Akarat.ai: Property search across Jordan</title>
 <meta name="description" content="Describe the property you want in English or Arabic. Akarat.ai reads your requirements, searches its own verified listings and the wider Jordanian market, and shows how each result was matched." />
-<link rel="canonical" href="https://akarat.ai/en" />
-<link rel="alternate" hrefLang="en-JO" href="https://akarat.ai/en" />
-<link rel="alternate" hrefLang="ar-JO" href="https://akarat.ai/ar" />
+<link rel="canonical" href="https://www.akarat.ai/en" />
+<link rel="alternate" hrefLang="en-JO" href="https://www.akarat.ai/en" />
+<link rel="alternate" hrefLang="ar-JO" href="https://www.akarat.ai/ar" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Akarat.ai" />
 <meta property="og:title" content="Akarat.ai: Property search across Jordan" />
 <meta property="og:description" content="Search the usual way, or say what you are looking for in English or Arabic." />
-<meta property="og:url" content="https://akarat.ai/en" />
+<meta property="og:url" content="https://www.akarat.ai/en" />
 <meta property="og:locale" content="en" />
 <meta property="og:locale:alternate" content="ar" />
-<meta property="og:image" content="https://akarat.ai/assets/og-image.jpg" />
+<meta property="og:image" content="https://www.akarat.ai/assets/og-image.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Akarat.ai" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="https://akarat.ai/assets/og-image.jpg" />
+<meta name="twitter:image" content="https://www.akarat.ai/assets/og-image.jpg" />
 <meta name="theme-color" content="#F7F2E7" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -253,7 +253,9 @@
   }
   /* Explore: the list beside the map; on a phone, one or the other. */
   .ex-pin { background: none; border: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.28)); cursor: pointer; }
-  .ex-pin svg { display: block; }
+  .ex-pin svg { display: block; transform-origin: 50% 100%; animation: exPop 0.18s ease-out; }
+  @keyframes exPop { from { transform: scale(0.6); opacity: 0.2; } to { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .ex-pin svg { animation: none; } }
   @media (max-width: 900px) {
     [data-exgrid] { grid-template-columns: minmax(0, 1fr) !important; }
     [data-exgrid][data-view="list"] [data-exmap] { display: none !important; }
@@ -3552,7 +3554,7 @@ const AI_TEXT = {
     removeCriterion: l => `احذف «${l}» من البحث`,
     criteria: n => `شروط البحث (${n})`, hide: 'إخفاء',
     showCriteria: 'اعرض شروط البحث', hideCriteria: 'أخفِ شروط البحث',
-    bedsMin: n => `${n}+ غرف`, bathsMin: n => `${n}+ حمامات`,
+    bedsMin: n => `غرف النوم: ${n} أو أكثر`, bathsMin: n => `الحمّامات: ${n} أو أكثر`,
     jod: 'د.أ',
     deal: { sale: 'للبيع', rent: 'للإيجار', daily: 'إيجار يومي' },
     basis: { month: 'شهرياً', night: 'لليلة', total: '' },
@@ -3595,13 +3597,16 @@ const AI_FALLBACK_ON = ['not_configured', 'unavailable', 'busy', 'quota', 'quota
    choice the apps make. */
 const EX_DEALS = ['sale', 'rent', 'daily'];
 const EX_LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+// One colour per kind of deal, the same as the apps (mobile/lib/core/
+// widgets/maps.dart, MapPins): red to buy, blue to rent, green by the night.
 const EX_PIN = {
-  sale: { bg: '#007A3D', fg: '#FFFFFF' },
-  rent: { bg: '#B8862B', fg: '#17170F' },
-  daily: { bg: '#1F5FAD', fg: '#FFFFFF' },
+  sale: { bg: '#CE1126', fg: '#FFFFFF' },
+  rent: { bg: '#1D6FE0', fg: '#FFFFFF' },
+  daily: { bg: '#007A3D', fg: '#FFFFFF' },
   closed: { bg: '#8C8A82', fg: '#FFFFFF' },
-  hover: { bg: '#00693A', fg: '#FFFFFF' },
-  selected: { bg: '#17170F', fg: '#FFFFFF' }
+  hover: { bg: '#17170F', fg: '#FFFFFF' },
+  selected: { bg: '#17170F', fg: '#FFFFFF' },
+  mixed: { bg: '#2A2A2C', fg: '#FFFFFF' }
 };
 // 250K, 1.2M, 450: what fits on a pin. The list carries the full price.
 // How many photos and videos one listing may carry, on the website and in
@@ -3636,6 +3641,84 @@ function exPinSvg(label, kind, big) {
     + `<path d="M${w / 2 - 6} ${h - 1.2} L${w / 2} ${h + 6} L${w / 2 + 6} ${h - 1.2} Z" fill="${c.bg}"/>`
     + `<text x="${w / 2}" y="${h / 2 + fs * 0.36}" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="${fs}" font-weight="600" fill="${c.fg}">${label}</text></svg>`;
   return { svg, w, h: h + 7, ax: w / 2, ay: h + 6 };
+}
+// A listing whose price has no room at this zoom: a small diamond.
+function exDiamondSvg(kind) {
+  const c = EX_PIN[kind] || EX_PIN.sale;
+  const s = 22;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">`
+    + `<path d="M11 2.5 L19.5 11 L11 19.5 L2.5 11 Z" fill="${c.bg}" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  return { svg, w: s, h: s, ax: s / 2, ay: s / 2 };
+}
+// Listings too close to tell apart: a numbered circle.
+function exClusterSvg(count, kind) {
+  const c = EX_PIN[kind] || EX_PIN.mixed;
+  const label = count > 999 ? '999+' : String(count);
+  const d = Math.max(Math.min(30 + 8 * Math.log10(count), 44), label.length * 8 + 14);
+  const s = d + 4;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">`
+    + `<circle cx="${s / 2}" cy="${s / 2}" r="${d / 2}" fill="${c.bg}" stroke="#FFFFFF" stroke-width="2.5"/>`
+    + `<text x="${s / 2}" y="${s / 2 + 4.5}" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="13" font-weight="600" fill="${c.fg}">${label}</text></svg>`;
+  return { svg, w: s, h: s, ax: s / 2, ay: s / 2 };
+}
+/* The map's layout at one zoom, the same rules as the apps
+   (mobile/lib/core/widgets/pin_layout.dart): listings that would overlap
+   share a numbered circle; zoomed out the rest are diamonds; from city zoom
+   each turns into its price wherever its label has room. The chosen listing
+   always shows its price and is never grouped. Linear, with spatial hashes,
+   so it can run on every zoom even with thousands of listings. */
+const EX_PRICE_ZOOM = 11;
+const EX_CLUSTER_UNTIL = 16;
+function exLayout(pts, px, zoom, selId, widthOf) {
+  const R = 22, GAP = 4, H = 37, CELL = 64;
+  const P = pts.map(p => px(p.lat, p.lng));
+  const key = (cx, cy) => cx * 1000003 + cy;
+  const cells = new Map(), groups = new Map(), leaders = [];
+  pts.forEach((p, i) => {
+    if (!P[i]) return;
+    if (p.row.id === selId || zoom >= EX_CLUSTER_UNTIL) { leaders.push(i); groups.set(i, [i]); return; }
+    const cx = Math.floor(P[i].x / R), cy = Math.floor(P[i].y / R);
+    let joined = -1;
+    for (let dx = -1; dx <= 1 && joined < 0; dx++) for (let dy = -1; dy <= 1 && joined < 0; dy++) {
+      for (const j of cells.get(key(cx + dx, cy + dy)) || []) {
+        if ((P[j].x - P[i].x) ** 2 + (P[j].y - P[i].y) ** 2 < R * R) { joined = j; break; }
+      }
+    }
+    if (joined >= 0) groups.get(joined).push(i);
+    else { leaders.push(i); groups.set(i, [i]); const k = key(cx, cy); cells.set(k, (cells.get(k) || []).concat(i)); }
+  });
+  const placed = new Map();
+  const each = (r, fn) => {
+    for (let cx = Math.floor(r.l / CELL); cx <= Math.floor(r.r / CELL); cx++)
+      for (let cy = Math.floor(r.t / CELL); cy <= Math.floor(r.b / CELL); cy++) if (fn(key(cx, cy)) === false) return false;
+    return true;
+  };
+  const hits = (a, b) => a.l < b.r + GAP && b.l < a.r + GAP && a.t < b.b + GAP && b.t < a.b + GAP;
+  const free = r => each(r, k => !(placed.get(k) || []).some(o => hits(o, r)));
+  const put = r => each(r, k => { placed.set(k, (placed.get(k) || []).concat([r])); });
+  const out = [];
+  for (const i of leaders) {
+    const g = groups.get(i);
+    if (g.length < 2) continue;
+    const lat = g.reduce((n, j) => n + pts[j].lat, 0) / g.length;
+    const lng = g.reduce((n, j) => n + pts[j].lng, 0) / g.length;
+    const c = px(lat, lng) || P[i];
+    put({ l: c.x - 18, t: c.y - 18, r: c.x + 18, b: c.y + 18 });
+    out.push({ kind: 'cluster', members: g.map(j => pts[j]), lat, lng });
+  }
+  const singles = leaders.filter(i => groups.get(i).length === 1)
+    .sort((a, b) => (pts[b].row.id === selId) - (pts[a].row.id === selId));
+  for (const i of singles) {
+    const chosen = pts[i].row.id === selId;
+    let kind = 'diamond';
+    if (chosen || zoom >= EX_PRICE_ZOOM) {
+      const w = widthOf(pts[i]);
+      const r = { l: P[i].x - w / 2, t: P[i].y - H, r: P[i].x + w / 2, b: P[i].y };
+      if (chosen || free(r)) { put(r); kind = 'price'; }
+    }
+    out.push({ kind, members: [pts[i]], lat: pts[i].lat, lng: pts[i].lng });
+  }
+  return out;
 }
 const EX_TEXT = {
   en: {
@@ -3885,7 +3968,7 @@ const SV_TEXT = {
     chooseGov: 'اختر المحافظة', chooseCity: 'اختر المدينة أو البلدة', chooseGovFirst: 'اختر المحافظة أولاً',
     hoodAny: 'الحي (اختياري)',
     lblAddress: 'الشارع والبناية والطابق *',
-    addressPh: 'مثلاً: شارع الكندي، بناية ١٢، الطابق الثالث، شقة ٥',
+    addressPh: 'مثلاً: شارع الكندي، بناية 12، الطابق الثالث، شقة 5',
     lblPin: 'الموقع على الخريطة (اختياري)',
     pinHint: 'اسحب الدبوس إلى البناية أو اضغط على الخريطة.',
     useMyLocation: 'استخدم موقعي',
@@ -3896,16 +3979,16 @@ const SV_TEXT = {
     lblWhen: 'الموعد المناسب *',
     lblDate: 'اليوم المفضّل *',
     lblWindow: 'الوقت من اليوم',
-    windows: { any: 'أي وقت', morning: 'صباحاً (٨–١٢)', afternoon: 'بعد الظهر (١٢–٥)', evening: 'مساءً (٥–٩)' },
+    windows: { any: 'أي وقت', morning: 'صباحاً (8–12)', afternoon: 'بعد الظهر (12–5)', evening: 'مساءً (5–9)' },
     lblUrgency: 'ما مدى الاستعجال؟ *',
     urgency: {
       normal: ['عادي', 'خلال الأيام القادمة'],
       urgent: ['مستعجل', 'في أقرب وقت ممكن'],
       emergency: ['طارئ', 'تسريب أو خطر أو عطل كامل']
     },
-    emergencyNote: 'إن كان أحد في خطر، أو شممت رائحة غاز أو رأيت حريقاً، اتصل بالرقم ٩١١ أولاً.',
+    emergencyNote: 'إن كان أحد في خطر، أو شممت رائحة غاز أو رأيت حريقاً، اتصل بالرقم 911 أولاً.',
     lblPhotos: 'صور (اختياري)',
-    photosHint: 'حتى ٦ صور. لا يراها إلا أنت وفريق عقارات.',
+    photosHint: 'حتى 6 صور. لا يراها إلا أنت وفريق أكارات.',
     addPhotos: 'أضف صوراً',
     removePhoto: 'أزل الصورة',
     lblContact: 'كيف نتواصل معك *',
@@ -3914,19 +3997,19 @@ const SV_TEXT = {
     sending: 'جارٍ الإرسال…',
     uploading: (i, n) => `جارٍ رفع الصورة ${i} من ${n}…`,
     signInToSend: 'سجّل الدخول لإرسال طلبك. ما كتبته يبقى كما هو.',
-    privacy: 'لا يرى طلبك وصورك إلا أنت وفريق عقارات.',
+    privacy: 'لا يرى طلبك وصورك إلا أنت وفريق أكارات.',
     indexTitle: 'كل الخدمات', clearSearch: 'امسح البحث',
     sumTitle: 'طلبك',
     sum: { where: 'الموقع', when: 'الموعد', urgency: 'الأولوية', photos: 'الصور', empty: 'لم يُحدَّد بعد' },
     fixBelow: 'بعض البيانات تحتاج إلى مراجعة، وهي معلَّمة أدناه.',
     errors: {
       category_id: 'اختر خدمة.',
-      custom_service: 'اكتب اسم الخدمة بكلمات قليلة (من ٢ إلى ٨٠ حرفاً).',
-      description: 'صِف المشكلة في ١٠ أحرف على الأقل.',
+      custom_service: 'اكتب اسم الخدمة بكلمات قليلة (من 2 إلى 80 حرفاً).',
+      description: 'صِف المشكلة في 10 أحرف على الأقل.',
       governorate_id: 'اختر المحافظة.',
       city_id: 'اختر المدينة أو البلدة.',
       neighborhood_id: 'هذا الحي ليس في المدينة المختارة. اختره من جديد.',
-      address: 'اكتب الشارع والبناية (٣ أحرف على الأقل).',
+      address: 'اكتب الشارع والبناية (3 أحرف على الأقل).',
       lat: 'الدبوس خارج الأردن. حرّكه أو أزله.',
       locDenied: 'تعذّرت قراءة موقعك. اسمح بذلك في المتصفح، أو اختر المنطقة أعلاه.',
       preferred_date: 'اختر يوماً من اليوم وحتى ستة أشهر قادمة.',
@@ -3937,11 +4020,11 @@ const SV_TEXT = {
       contact_phone: 'اكتب رقم هاتف يمكننا الاتصال به، مثلاً 07 9123 4567.',
       contact_email: 'البريد الإلكتروني غير صحيح.',
       client_token: 'حدث خطأ في هذا النموذج. أعد تحميل الصفحة وحاول مجدداً.',
-      too_many: 'أرسلت ١٠ طلبات خلال يوم. انتظر قليلاً قبل إرسال طلب آخر.',
+      too_many: 'أرسلت 10 طلبات خلال يوم. انتظر قليلاً قبل إرسال طلب آخر.',
       sign_in: 'سجّل الدخول لإرسال طلبك.',
       photo_type: 'يجب أن تكون الصور بصيغة JPEG أو PNG أو WebP أو HEIC.',
-      photo_size: 'حجم كل صورة حتى ٨ ميغابايت.',
-      photo_count: 'حتى ٦ صور.',
+      photo_size: 'حجم كل صورة حتى 8 ميغابايت.',
+      photo_count: 'حتى 6 صور.',
       not_set_up: 'الخدمات غير متاحة بعد. حاول لاحقاً.',
       network: 'انقطع الاتصال. اضغط «أرسل الطلب» مجدداً، ولن يُنشأ طلب ثانٍ.',
       other: 'تعذّر إرسال طلبك. حاول مجدداً.'
@@ -3974,7 +4057,7 @@ const SV_TEXT = {
     cancelYes: 'نعم، ألغِه', cancelNo: 'أبقِه',
     cancelled: 'أُلغي الطلب.',
     cancelFail: 'تعذّر الإلغاء. إن كان العمل قد بدأ، تواصل معنا.',
-    teamNote: 'من فريق عقارات', yourNote: 'سببك',
+    teamNote: 'من فريق أكارات', yourNote: 'سببك',
     events: { created: 'أُرسل الطلب', note: 'ملاحظة من الفريق' },
     signInMine: 'سجّل الدخول لرؤية طلبات الخدمة.',
     newRequest: 'طلب جديد'
@@ -5248,7 +5331,7 @@ class Component extends DCLogic {
     const title = (ar ? row.title_ar : row.title_en) || row.title_en || row.title_ar || '';
     const name = (this.state.user && this.state.user.user_metadata && this.state.user.user_metadata.full_name) || '';
     const text = ar
-      ? `مرحباً${name ? '، أنا ' + name : ''}. وافقت على طلب حجزي في «${title}» على عقارات من ${fmtDay(req.check_in, true)} إلى ${fmtDay(req.check_out, true)} (${req.nights} ليالٍ، ${req.guests} ضيوف). هل يمكننا ترتيب التفاصيل؟`
+      ? `مرحباً${name ? '، أنا ' + name : ''}. وافقت على طلب حجزي في «${title}» على أكارات من ${fmtDay(req.check_in, true)} إلى ${fmtDay(req.check_out, true)} (${req.nights} ليالٍ، ${req.guests} ضيوف). هل يمكننا ترتيب التفاصيل؟`
       : `Hello${name ? ', this is ' + name : ''}. You approved my Akarat.ai booking request for “${title}” from ${fmtDay(req.check_in, false)} to ${fmtDay(req.check_out, false)} (${req.nights} nights, ${req.guests} guests). Can we arrange the details?`;
     return `https://wa.me/${waDigits(phone)}?text=${encodeURIComponent(text)}`;
   }
@@ -5809,7 +5892,7 @@ class Component extends DCLogic {
         border: f.deal === o.id ? '#007A3D' : 'rgba(var(--ink-rgb),0.16)'
       })),
       // Option labels are wrapped in an array on purpose. A bare string in a
-      // {{ }} hole is rendered inside <span class="sc-interp">, and a <span>
+      // A template hole is rendered inside <span class="sc-interp">, and a <span>
       // is not valid inside <option>; an array is rendered as a fragment, so
       // the option gets a plain text child.
       typeOpts: (M.TYPES || []).map(t => ({ value: t.id, label: [this.loc(t)] })),
@@ -5861,11 +5944,11 @@ class Component extends DCLogic {
       onTitleEn: on('title_en'), onTitleAr: on('title_ar'), onPhone: on('contact_phone'),
       lblPhotos: ar ? 'الصور والفيديو' : 'Photos and video',
       photoHint: ar
-        ? 'حتى ٣٠ صورة ومقطع فيديو. الصور تُصغَّر تلقائياً قبل الرفع، فارفع الأصل من الكاميرا مباشرة. الفيديو بحد أقصى ٥٠ ميغابايت (حتى مقطعين). الأول هو الغلاف.'
+        ? 'حتى 30 صورة ومقطع فيديو. الصور تُصغَّر تلقائياً قبل الرفع، فارفع الأصل من الكاميرا مباشرة. الفيديو بحد أقصى 50 ميغابايت (حتى مقطعين). الأول هو الغلاف.'
         : 'Up to 30 photos and videos. Photos are resized automatically before upload, so send them straight from the camera. Video to 50 MB (two clips maximum). The first one is the cover.',
       photoPick: ar ? 'اختر صوراً أو فيديو' : 'Choose photos or video',
       onPickPhotos: e => { this.addPhotos(e.target.files); e.target.value = ''; },
-      // The URL is assigned through a ref, never as a src="{{ }}" hole: a hole
+      // The URL is assigned through a ref, never as a src="<hole>" hole: a hole
       // in src sits in the document as literal text while the template
       // streams, and the browser fetches it before the runtime can resolve it.
       photoTiles: f.photos.map((p, i) => ({
@@ -5931,7 +6014,7 @@ class Component extends DCLogic {
       lblMinNights: ar ? 'أقل مدة إقامة (ليالٍ)' : 'Minimum stay (nights)',
       onMaxGuests: on('max_guests'), onMinNights: on('min_nights'),
       dailyReviewNote: ar
-        ? 'يراجع فريق عقارات كل إعلان يومي قبل ظهوره. تظهر علامة رمادية حتى تتم الموافقة، ثم تصبح خضراء ويظهر الإعلان للجميع.'
+        ? 'يراجع فريق أكارات كل إعلان يومي قبل ظهوره. تظهر علامة رمادية حتى تتم الموافقة، ثم تصبح خضراء ويظهر الإعلان للجميع.'
         : 'Every daily rental is checked by the Akarat.ai team before it appears. It carries a grey check until approved, then a green one, and goes live.',
       dailyPhoneNote: ar
         ? 'رقمك لا يُنشر على الإعلان. عندما توافق على طلب حجز، تختار الرقم الذي يظهر لذلك الضيف وحده مع زر واتساب.'
@@ -6020,7 +6103,7 @@ class Component extends DCLogic {
         {
           id: 'approximate',
           label: ar ? 'دائرة تقريبية' : 'Approximate circle',
-          note: ar ? 'يُنشر موقع يبعد حتى ٣٠٠ متر. العنوان الدقيق يبقى لك وحدك.'
+          note: ar ? 'يُنشر موقع يبعد حتى 300 متر. العنوان الدقيق يبقى لك وحدك.'
             : 'Publishes a point up to 300 m away. The exact address stays yours alone.'
         },
         {
@@ -6166,7 +6249,7 @@ class Component extends DCLogic {
       const cap = kind === 'video' ? MAX_VIDEO : MAX_IMAGE;
       if (file.size > cap) {
         error = ar
-          ? `${file.name} أكبر من ${kind === 'video' ? '٥٠' : '٦'} ميغابايت.`
+          ? `${file.name} أكبر من ${kind === 'video' ? '50' : '6'} ميغابايت.`
           : `${file.name} is larger than ${kind === 'video' ? '50' : '6'} MB.`;
         continue;
       }
@@ -6583,7 +6666,7 @@ class Component extends DCLogic {
     const f = this.state.form || this.blankListing();
     if (!this.db || this.state.formBusy) return;
 
-    // The numeric fields are text inputs (a value="{{ }}" hole cannot be a
+    // The numeric fields are text inputs (a value="<hole>" hole cannot be a
     // type="number" value while the template streams), so digits are pulled
     // out here rather than trusted from the control.
     const num = v => {
@@ -6609,11 +6692,11 @@ class Component extends DCLogic {
       const guests = num(f.max_guests);
       const nights = num(f.min_nights) || 1;
       if (!guests || guests > 50) {
-        this.setState({ formError: ar ? 'أدخل أقصى عدد ضيوف (من ١ إلى ٥٠).' : 'Enter how many guests it sleeps (1 to 50).' });
+        this.setState({ formError: ar ? 'أدخل أقصى عدد ضيوف (من 1 إلى 50).' : 'Enter how many guests it sleeps (1 to 50).' });
         return;
       }
       if (nights > 30) {
-        this.setState({ formError: ar ? 'أقل مدة إقامة يجب ألا تتجاوز ٣٠ ليلة.' : 'The minimum stay can be at most 30 nights.' });
+        this.setState({ formError: ar ? 'أقل مدة إقامة يجب ألا تتجاوز 30 ليلة.' : 'The minimum stay can be at most 30 nights.' });
         return;
       }
     }
@@ -7171,9 +7254,9 @@ class Component extends DCLogic {
       // Only daily rentals are reviewed before they are published; a verified
       // listing was checked by the team. Nothing is claimed of the rest.
       dListedNote: row.verified
-        ? (ar ? 'تحقّق منه فريق عقارات.' : 'Checked by the Akarat.ai team.')
+        ? (ar ? 'تحقّق منه فريق أكارات.' : 'Checked by the Akarat.ai team.')
         : daily
-        ? (ar ? 'راجعه فريق عقارات قبل نشره.' : 'Reviewed by our team before it went live.')
+        ? (ar ? 'راجعه فريق أكارات قبل نشره.' : 'Reviewed by our team before it went live.')
         : '',
       dVerifiedColor: row.verified ? 'var(--green-text)' : 'rgba(var(--ink-rgb),0.32)',
 
@@ -7235,7 +7318,7 @@ class Component extends DCLogic {
         total: nights > 0 ? (ar ? `${jod(r.price_jod * nights)} لـ ${nightsWord(nights)}` : `${jod(r.price_jod * nights)} for ${nightsWord(nights)}`) : ''
       };
     });
-    const guestOpts = [{ value: '', label: [ar ? 'أي عدد' : 'Any guests'] }]
+    const guestOpts = [{ value: '', label: [ar ? 'أي عدد من الضيوف' : 'Any guests'] }]
       .concat(Array.from({ length: 16 }, (_, i) => ({ value: String(i + 1), label: [guestsWord(i + 1)] })));
 
     /* ── the booking panel ── */
@@ -7586,8 +7669,12 @@ class Component extends DCLogic {
 
   /** The native share sheet where there is one, a copied link everywhere else. */
   shareListing(row) {
-    const url = `${location.origin}${location.pathname}?property=${encodeURIComponent(row.id)}`;
-    const title = row.title_en || row.title_ar || 'Akarat.ai';
+    // The listing's own server-rendered page: it carries the listing's title,
+    // price and photo for WhatsApp and social previews, and opens the
+    // listing in the app from there. /?property= previewed as the home page.
+    const lang = this.state.lang === 'en' ? 'en' : 'ar';
+    const url = `${location.origin}/${lang}/property/${encodeURIComponent(row.id)}`;
+    const title = (lang === 'ar' ? row.title_ar : row.title_en) || row.title_en || row.title_ar || 'Akarat.ai';
     if (navigator.share) {
       navigator.share({ title, url }).catch(() => {});
       return;
@@ -9366,6 +9453,7 @@ class Component extends DCLogic {
           const k = 2 ** map.getZoom();
           return { x: p.x * k, y: p.y * k };
         },
+        zoom() { return map.getZoom() || 7; },
         clear() { pins.forEach(m => m.setMap(null)); pins = []; },
         pin(at, art, z, title, onClick) {
           const m = new g.Marker({
@@ -9415,6 +9503,7 @@ class Component extends DCLogic {
     return {
       google: false, map,
       pixel(lat, lng) { const p = map.project([lat, lng], map.getZoom()); return { x: p.x, y: p.y }; },
+      zoom() { return map.getZoom(); },
       clear() { group.clearLayers(); },
       pin(at, art, z, title, onClick) {
         L.marker([at.lat, at.lng], {
@@ -9464,8 +9553,8 @@ class Component extends DCLogic {
     }).catch(() => { if (!this.state.exMapError) this.setState({ exMapError: 'map' }); });
   }
 
-  // Pins for what is shown. Pins closer than a pin's width at this zoom
-  // become one numbered circle; tapping it zooms in until they part.
+  // Markers for what is shown, laid out for this zoom (exLayout): diamonds,
+  // prices where they fit, numbered circles where listings crowd.
   exDraw(fit) {
     const x = this._ex;
     if (!x) return;
@@ -9475,22 +9564,31 @@ class Component extends DCLogic {
     if (fit && pts.length) x.fit(pts);
     const sel = this.state.exSel;
     const hover = this._exHover;
-    // Every listing keeps a price pin of its own at every zoom, never merged
-    // into a numbered circle. Zoomed out, pins in a busy area overlap until
-    // the map is zoomed in.
-    const titleOf = p => (this.state.lang === 'ar' ? p.row.title_ar : p.row.title_en) || p.row.title_en || p.row.title_ar || '';
-    const pinOf = (p, state) => {
-      const closed = CLOSED.includes(p.row.status);
-      const label = p.row.price_on_request ? (this.state.lang === 'ar' ? 'عند الطلب' : 'On request') : exShort(p.row.price_jod);
-      const art = exPinSvg(label, state === 'pin' ? (closed ? 'closed' : kind) : state, state === 'selected');
-      x.pin({ lat: p.lat, lng: p.lng }, art, state === 'selected' ? 3 : state === 'hover' ? 2 : 1, titleOf(p), () => this.exSelect(p.row.id, 'map'));
-    };
-    for (const p of pts) {
-      if (p.row.id === sel) continue;
-      pinOf(p, p.row.id === hover ? 'hover' : 'pin');
+    const ar = this.state.lang === 'ar';
+    const titleOf = p => (ar ? p.row.title_ar : p.row.title_en) || p.row.title_en || p.row.title_ar || '';
+    const labelOf = p => (p.row.price_on_request ? (ar ? 'عند الطلب' : 'On request') : exShort(p.row.price_jod));
+    const kindOf = p => (CLOSED.includes(p.row.status) ? 'closed' : kind);
+    // Before the map has a projection there is nothing to lay out against.
+    if (!x.pixel(31, 36)) return;
+    const marks = exLayout(pts, (lat, lng) => x.pixel(lat, lng), x.zoom(), sel,
+      p => exPinSvg(labelOf(p), 'sale', p.row.id === sel).w);
+    const order = { diamond: 1, price: 2, cluster: 3 };
+    for (const m of marks.sort((a, b) => order[a.kind] - order[b.kind])) {
+      if (m.kind === 'cluster') {
+        const kinds = new Set(m.members.map(kindOf));
+        const art = exClusterSvg(m.members.length, kinds.size === 1 ? [...kinds][0] : 'mixed');
+        const n = m.members.length;
+        x.pin({ lat: m.lat, lng: m.lng }, art, 3,
+          ar ? `عدد العقارات هنا: ${n}. اضغط للتكبير.` : `${n} properties here. Click to zoom in.`,
+          () => x.zoomTo(m.members.map(p => ({ lat: p.lat, lng: p.lng }))));
+        continue;
+      }
+      const p = m.members[0];
+      const state = p.row.id === sel ? 'selected' : p.row.id === hover ? 'hover' : kindOf(p);
+      const art = m.kind === 'price' ? exPinSvg(labelOf(p), state, state === 'selected') : exDiamondSvg(state);
+      x.pin({ lat: p.lat, lng: p.lng }, art, state === 'selected' ? 4 : state === 'hover' ? 3 : m.kind === 'price' ? 2 : 1,
+        `${labelOf(p)}, ${titleOf(p)}`, () => this.exSelect(p.row.id, 'map'));
     }
-    const chosen = pts.find(p => p.row.id === sel);
-    if (chosen) pinOf(chosen, 'selected');
   }
 
   // A listing picked on the map shows in the list, and one picked in the
@@ -9590,7 +9688,7 @@ class Component extends DCLogic {
       exTypeOpts: [{ value: '', label: [T.anyType] }].concat((M.TYPES || []).map(t => ({ value: t.id, label: [this.loc(t)] }))),
       exOnType: e => this.setState({ exType: e.target.value, exSel: null }),
       exBeds: s.exBeds,
-      exBedsOpts: [{ value: '', label: [T.anyBeds] }].concat([1, 2, 3, 4, 5].map(n => ({ value: String(n), label: [ar ? `${n}+ غرف` : `${n}+ beds`] }))),
+      exBedsOpts: [{ value: '', label: [T.anyBeds] }].concat([1, 2, 3, 4, 5].map(n => ({ value: String(n), label: [ar ? (n === 1 ? 'غرفة نوم أو أكثر' : n === 2 ? 'غرفتا نوم أو أكثر' : `${n} غرف نوم أو أكثر`) : `${n}+ beds`] }))),
       exOnBeds: e => this.setState({ exBeds: e.target.value, exSel: null }),
       exMin: s.exMin, exMax: s.exMax,
       exOnMin: e => this.setState({ exMin: e.target.value }),
@@ -10411,8 +10509,8 @@ class Component extends DCLogic {
       }));
 
     const examples = (ar ? [
-      'فيلا في عبدون مع حديقة ومسبح بأقل من ٩٠٠ ألف دينار',
-      'شقة ٣ غرف نوم في عمان بأقل من ١٨٠ ألف دينار',
+      'فيلا في عبدون مع حديقة ومسبح بأقل من 900 ألف دينار',
+      'شقة 3 غرف نوم في عمان بأقل من 180 ألف دينار',
       'شقة مفروشة للإيجار في الصويفية'
     ] : [
       'Villa in Abdoun with a garden and pool under 900,000 JOD',
@@ -10438,7 +10536,7 @@ class Component extends DCLogic {
     const vocab = ar ? [
       { group: 'نوع العملية', items: [{ v: 'شراء' }, { v: 'إيجار' }, { v: 'استثمار' }] },
       { group: 'الموقع', items: M.NEIGHBORHOODS.slice(0, 5).map(n => ({ v: n.ar })).concat([{ v: '+٨' }]) },
-      { group: 'السعر', items: [{ v: 'أقل من' }, { v: 'حتى' }, { v: '٩٠٠ ألف' }, { v: 'مليون' }, { v: 'دينار' }] },
+      { group: 'السعر', items: [{ v: 'أقل من' }, { v: 'حتى' }, { v: '900 ألف' }, { v: 'مليون' }, { v: 'دينار' }] },
       { group: 'المساحة', items: [{ v: 'غرف نوم' }, { v: 'حمامات' }, { v: 'متر مربع' }, { v: 'أرض' }] },
       { group: 'المزايا', items: M.AMENITIES.slice(0, 6).map(a => ({ v: a.ar })) },
       { group: 'النوع', items: M.TYPES.slice(0, 6).map(t => ({ v: t.ar })) }
@@ -10452,7 +10550,7 @@ class Component extends DCLogic {
     ];
 
     const vocabChips = ar
-      ? ['نوع: فيلا', 'المنطقة: عبدون', 'غرف: ٤+', 'أعلى سعر: ٩٠٠٬٠٠٠', 'ميزة: حديقة']
+      ? ['نوع: فيلا', 'المنطقة: عبدون', 'غرف النوم: 4 أو أكثر', 'أعلى سعر: 900,000', 'ميزة: حديقة']
       : ['type: villa', 'area: abdoun', 'beds: 4+', 'budget_max: 900000', 'amenity: garden'];
 
     const pledges = ar ? [
@@ -10514,7 +10612,7 @@ class Component extends DCLogic {
       fBedsOpts: [{ value: '', label: [ar ? 'أي عدد غرف' : 'Any beds'] }]
         .concat([1, 2, 3, 4, 5].map(n => ({
           value: String(n),
-          label: [ar ? `${n}+ غرف` : `${n}+ beds`]
+          label: [ar ? (n === 1 ? 'غرفة نوم أو أكثر' : n === 2 ? 'غرفتا نوم أو أكثر' : `${n} غرف نوم أو أكثر`) : `${n}+ beds`]
         }))),
       onFBeds: e => this.setBrowseFilter('beds', e.target.value),
       fMin: bf.minPrice || '',
@@ -10566,10 +10664,10 @@ class Component extends DCLogic {
         : (ar ? 'عقارات للبيع' : 'Properties for sale'),
       browseBody: s.screen === 'rent'
         ? (ar
-          ? 'كل عقار عرضه مالكه للإيجار على عقارات.'
+          ? 'كل عقار عرضه مالكه للإيجار على أكارات.'
           : 'Every property listed for rent on Akarat.ai by its owner.')
         : (ar
-          ? 'كل عقار عرضه مالكه للبيع على عقارات.'
+          ? 'كل عقار عرضه مالكه للبيع على أكارات.'
           : 'Every property listed for sale on Akarat.ai by its owner.'),
       browseEmptyTitle: ar ? 'لا توجد عقارات هنا بعد' : 'Nothing listed here yet',
       browseEmptyBody: s.screen === 'rent'
@@ -10773,7 +10871,7 @@ class Component extends DCLogic {
           // The address the provider returned, so it is obvious which account
           // is attached when someone has more than one.
           detail: hit ? (hit.identity_data && (hit.identity_data.email || hit.identity_data.name)) || '' : '',
-          // Assigned through a ref, never as src="{{ }}". A hole in src sits
+          // Assigned through a ref, never as src="<hole>". A hole in src sits
           // in the document as literal text while the template streams, and
           // the browser fetches that text as a URL before the runtime can
           // resolve it — which is a 404 for /%7B%7B%20cr.icon%20%7D%7D.

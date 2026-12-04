@@ -246,13 +246,22 @@ class PropertyCard extends StatelessWidget {
                             start: Space.sm,
                             child: listing.isClosed
                                 ? ListingBadge.forListing(context, listing)
-                                : InfoPill(
-                                    icon: propertyTypeIcon(listing.propertyType),
-                                    label:
-                                        type?.label(lang) ??
-                                        (listing.isDaily
-                                            ? t.badgeDaily
-                                            : (listing.isRent ? t.badgeForRent : t.badgeForSale)),
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      InfoPill(
+                                        icon: propertyTypeIcon(listing.propertyType),
+                                        label:
+                                            type?.label(lang) ??
+                                            (listing.isDaily
+                                                ? t.badgeDaily
+                                                : (listing.isRent ? t.badgeForRent : t.badgeForSale)),
+                                      ),
+                                      if (listing.isNew) ...[
+                                        const SizedBox(width: Space.xxs),
+                                        InfoPill(icon: Icons.fiber_new_rounded, label: t.badgeNew, dense: true),
+                                      ],
+                                    ],
                                   ),
                           ),
                           PositionedDirectional(

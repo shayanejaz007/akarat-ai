@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/localization/l10n.dart';
 import '../../app/theme/tokens.dart';
 import '../../shared/models/listing.dart';
 import '../utils/geo.dart';
@@ -14,6 +15,7 @@ import 'locate.dart';
 import 'map_layer.dart';
 import 'map_pin_images.dart';
 import 'maps.dart' show MapPins, mapTilesProvider, spreadPins;
+import 'pin_layout.dart';
 
 /// The maps drawn by Google's native SDK, used when a Maps key is built in
 /// (see [GoogleMapsSetup]): the same pins, clusters and behaviour as the
@@ -94,6 +96,7 @@ class GoogleListingsMap extends ConsumerStatefulWidget {
     this.focus,
     this.topInset = 0,
     this.bottomInset = 0,
+    this.onView,
   });
 
   final List<Listing> listings;
@@ -103,12 +106,13 @@ class GoogleListingsMap extends ConsumerStatefulWidget {
   final Listing? focus;
   final double topInset;
   final double bottomInset;
+  final ValueChanged<MapView>? onView;
 
   @override
   ConsumerState<GoogleListingsMap> createState() => _GoogleListingsMapState();
 }
 
-class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> {
+class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with SingleTickerProviderStateMixin {
   // The phone's own position is shown once the person asked for it.
   bool _here = false;
   GoogleMapController? _map;
@@ -201,46 +205,173 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> {
     );
   }
 
+  /// What is on screen, padded by half a screen each way so a short pan
+  /// finds markers already there. Null until the map first settles.
+  LatLngBounds? _region;
+
+  /// The last layout, kept until the zoom, the area, the listings or the
+  /// selection change, so a rebuild for any other reason does not redo it.
+  List<PinMark> _marks = const [];
+  String _laidOutFor = '';
+
+  /// What each marker was last drawn as: a marker that changes (a diamond
+  /// becoming its price, a cluster parting) fades in rather than jumping.
+  Map<String, PinKind> _drawnKinds = const {};
+  Set<String> _fresh = const {};
+  late final AnimationController _appear = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
+
+  @override
+  void dispose() {
+    _appear.dispose();
+    super.dispose();
+  }
+
+  Future<void> _readRegion() async {
+    final map = _map;
+    if (map == null) return;
+    try {
+      final r = await map.getVisibleRegion();
+      if (!mounted) return;
+      widget.onView?.call(
+        MapView(
+          south: r.southwest.latitude,
+          west: r.southwest.longitude,
+          north: r.northeast.latitude,
+          east: r.northeast.longitude,
+        ),
+      );
+      final dLat = (r.northeast.latitude - r.southwest.latitude) / 2;
+      final dLng = (r.northeast.longitude - r.southwest.longitude) / 2;
+      if (!mounted) return;
+      setState(() {
+        _region = LatLngBounds(
+          southwest: LatLng(r.southwest.latitude - dLat, r.southwest.longitude - dLng),
+          northeast: LatLng(r.northeast.latitude + dLat, r.northeast.longitude + dLng),
+        );
+      });
+    } on Object {
+      // Not laid out yet: every pin is drawn until it is.
+    }
+  }
+
+  bool _inRegion(Listing l) {
+    final r = _region;
+    if (r == null) return true;
+    return l.lat! >= r.southwest.latitude &&
+        l.lat! <= r.northeast.latitude &&
+        l.lng! >= r.southwest.longitude &&
+        l.lng! <= r.northeast.longitude;
+  }
+
+  List<PinMark> _layout(List<Listing> pins, MapPinImages images) {
+    final shown = pins.where(_inRegion).toList();
+    final r = _region;
+    final signature = [
+      _drawnAt.toStringAsFixed(2),
+      widget.selected?.id,
+      widget.lang,
+      if (r != null) '${r.southwest.latitude.toStringAsFixed(3)},${r.northeast.longitude.toStringAsFixed(3)}',
+      shown.length,
+      shown.map((l) => l.id).join(','),
+    ].join('|');
+    if (signature == _laidOutFor) return _marks;
+    _laidOutFor = signature;
+    _marks = layoutPins(
+      shown,
+      zoom: _drawnAt,
+      selectedId: widget.selected?.id,
+      labelWidth: (l) => images.priceWidth(l.pinPrice(widget.lang)),
+    );
+    final kinds = {for (final m in _marks) m.id: m.kind};
+    _fresh = {
+      for (final e in kinds.entries)
+        if (_drawnKinds[e.key] != e.value) e.key,
+    };
+    // The first layout appears at once; only changes after it fade in.
+    if (_drawnKinds.isNotEmpty && _fresh.isNotEmpty && !MediaQuery.disableAnimationsOf(context)) {
+      _appear.forward(from: 0);
+    } else {
+      _fresh = const {};
+    }
+    _drawnKinds = kinds;
+    return _marks;
+  }
+
+  /// A cluster opens: the camera frames its listings, or steps in two zoom
+  /// levels when they sit almost on one spot.
+  void _openCluster(PinMark m) {
+    final b = _bounds(m.members);
+    final tiny =
+        b.northeast.latitude - b.southwest.latitude < 0.002 && b.northeast.longitude - b.southwest.longitude < 0.002;
+    _move(
+      _map,
+      tiny
+          ? CameraUpdate.newLatLngZoom(LatLng(m.lat, m.lng), math.min(_zoom + 2, 19))
+          : CameraUpdate.newLatLngBounds(b, 72),
+      animate: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final layer = ref.watch(mapLayerProvider);
     final images = _images!;
     final pins = _pinned;
-    final selected = pins.where((l) => l.id == widget.selected?.id).firstOrNull;
-    // The selected pin is drawn on top. Every other listing keeps a price pin
-    // of its own at every zoom.
-    final others = pins.where((l) => l.id != selected?.id);
+    final marks = _layout(pins, images);
+    final l10n = context.l10n;
+    final fade = _appear.isAnimating ? Curves.easeOut.transform(_appear.value) : 1.0;
 
     final wanted = <String, Future<PinImage> Function()>{};
-    String priceKey(Listing l, {required bool chosen}) {
-      final label = l.pinPrice(widget.lang);
-      final bg = _colour(l);
-      final fg = MapPins.textOf(l);
-      final key = 'p|$label|${bg.toARGB32()}|$chosen';
-      wanted[key] = () => images.price(label, background: bg, foreground: fg, selected: chosen);
-      return key;
+    String keyFor(PinMark m, {required bool chosen}) {
+      switch (m.kind) {
+        case PinKind.cluster:
+          final colour = MapPins.ofAll(m.members);
+          final key = 'c|${m.members.length}|${colour.toARGB32()}';
+          wanted[key] = () => images.cluster(m.members.length, colour);
+          return key;
+        case PinKind.diamond:
+          final colour = _colour(m.listing);
+          final key = 'd|${colour.toARGB32()}';
+          wanted[key] = () => images.diamond(colour);
+          return key;
+        case PinKind.price:
+          final l = m.listing;
+          final label = l.pinPrice(widget.lang);
+          final bg = _colour(l);
+          final key = 'p|$label|${bg.toARGB32()}|$chosen';
+          wanted[key] = () => images.price(label, background: bg, foreground: MapPins.textOf(l), selected: chosen);
+          return key;
+      }
     }
 
-    Marker? price(Listing l, {required bool chosen}) {
-      final img = _icons[priceKey(l, chosen: chosen)];
+    Marker? marker(PinMark m) {
+      final chosen = m.kind != PinKind.cluster && m.listing.id == widget.selected?.id;
+      final img = _icons[keyFor(m, chosen: chosen)];
       if (img == null) return null;
+      final cluster = m.kind == PinKind.cluster;
       return Marker(
-        markerId: MarkerId(l.id),
-        position: LatLng(l.lat!, l.lng!),
+        markerId: MarkerId(m.id),
+        position: LatLng(m.lat, m.lng),
         icon: img.icon,
         anchor: img.anchor,
+        alpha: _fresh.contains(m.id) ? 0.2 + 0.8 * fade : 1,
         consumeTapEvents: true,
-        zIndexInt: chosen ? 2 : 1,
+        // Prices above diamonds, clusters above both, the chosen one on top.
+        zIndexInt: chosen ? 4 : (cluster ? 3 : (m.kind == PinKind.price ? 2 : 1)),
         // Read out by screen readers; never shown, as taps are taken here.
-        infoWindow: InfoWindow(title: '${l.priceText(widget.lang)}, ${l.title(widget.lang)}'),
-        onTap: () => widget.onSelect(l),
+        infoWindow: InfoWindow(
+          title: cluster
+              ? l10n.mapCluster(m.members.length)
+              : '${m.listing.priceText(widget.lang)}, ${m.listing.title(widget.lang)}',
+        ),
+        onTap: () => cluster ? _openCluster(m) : widget.onSelect(m.listing),
       );
     }
 
-    final markers = <Marker>{
-      for (final l in others) ?price(l, chosen: false),
-      if (selected != null) ?price(selected, chosen: true),
-    };
+    final markers = <Marker>{for (final m in marks) ?marker(m)};
     _request(wanted);
 
     return Stack(
@@ -291,6 +422,7 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> {
       onCameraMove: (camera) => _zoom = camera.zoom,
       onCameraIdle: () {
         if ((_zoom - _drawnAt).abs() > 0.05) setState(() => _drawnAt = _zoom);
+        unawaited(_readRegion());
       },
       onTap: (_) => widget.onSelect(null),
       minMaxZoomPreference: const MinMaxZoomPreference(5, 19),
@@ -328,7 +460,7 @@ class _GoogleLocationPreviewState extends ConsumerState<GoogleLocationPreview> {
     _images = images;
     if (widget.exact) {
       unawaited(
-        images.place(MapPins.sale).then((pin) {
+        images.place(MapPins.place).then((pin) {
           if (mounted) setState(() => _pin = pin);
         }),
       );
@@ -419,7 +551,7 @@ class _GooglePinPickerState extends ConsumerState<GooglePinPicker> {
     if (identical(images, _images)) return;
     _images = images;
     unawaited(
-      images.place(MapPins.sale).then((icon) {
+      images.place(MapPins.place).then((icon) {
         if (mounted) setState(() => _icon = icon);
       }),
     );

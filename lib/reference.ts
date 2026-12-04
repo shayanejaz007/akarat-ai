@@ -521,7 +521,7 @@ export const AMENITIES: Ref[] = [
   {
     "id": "security",
     "en": "24/7 security",
-    "ar": "حراسة ٢٤ ساعة"
+    "ar": "حراسة على مدار 24 ساعة"
   },
   {
     "id": "heating",

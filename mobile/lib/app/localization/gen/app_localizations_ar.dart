@@ -70,7 +70,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get actionSeeAll => 'عرض الكل';
 
   @override
-  String get tourWelcomeTitle => 'أهلاً بك في Akarat.ai';
+  String get tourWelcomeTitle => 'أهلاً بك في أكارات';
 
   @override
   String tourWelcomeTitleName(String name) {
@@ -248,11 +248,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tourMapDealBody => 'اختر ما تعرضه الخريطة: عقارات للبيع أو للإيجار، كلٌّ على حدة.';
 
   @override
-  String get tourMapPinsTitle => 'اقرأ الدبابيس';
+  String get tourMapPinsTitle => 'ألوان العلامات';
 
   @override
   String get tourMapPinsBody =>
-      'يظهر السعر على كل دبوس. والرقم يجمع الدبابيس المتقاربة، فاضغط عليه للتكبير. الدائرة المظللة تعني أن المالك شارك موقعاً تقريبياً. اضغط على دبوس لمعاينة العقار.';
+      'المعيّن الأحمر للبيع، والأزرق للإيجار، والأخضر للإيجار اليومي. كلما قرّبت الخريطة يظهر السعر مكان المعيّن، والدائرة المرقّمة تجمع العقارات المتقاربة: اضغطها للتكبير. الدائرة المظلّلة تعني أن المالك نشر موقعاً تقريبياً. اضغط أي علامة لمعاينة العقار.';
 
   @override
   String get tourMapFiltersTitle => 'ضيّق النتائج';
@@ -338,7 +338,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get voiceStarting => 'نجهّز الميكروفون…';
 
   @override
-  String get voiceHint => 'قل ما تبحث عنه، مثل «ثلاث غرف في عبدون بأقل من ١٥٠ ألف».';
+  String get voiceHint => 'قل ما تبحث عنه، مثل «ثلاث غرف في عبدون بأقل من 150 ألف».';
 
   @override
   String get voiceReviewTitle => 'هل هذا ما قصدته؟';
@@ -362,7 +362,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get voiceTypeInstead => 'اكتب بدلاً من ذلك';
 
   @override
-  String get voiceDenied => 'الوصول إلى الميكروفون متوقف. اسمح به لتطبيق عقارات من إعدادات هاتفك للبحث بالصوت.';
+  String get voiceDenied => 'الوصول إلى الميكروفون متوقف. اسمح به لتطبيق أكارات من إعدادات هاتفك للبحث بالصوت.';
 
   @override
   String get voiceUnavailable => 'البحث الصوتي غير متاح على هذا الجهاز. يمكنك كتابة طلبك بدلاً من ذلك.';
@@ -397,7 +397,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String aiBedsPlus(int count) {
-    return '$count+ غرف';
+    return 'غرف النوم: $count أو أكثر';
   }
 
   @override
@@ -422,12 +422,12 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'وجدت $count عقار مطابق على عقارات، الأقرب أولاً.',
-      many: 'وجدت $count عقاراً مطابقاً على عقارات، الأقرب أولاً.',
-      few: 'وجدت $count عقارات مطابقة على عقارات، الأقرب أولاً.',
-      two: 'وجدت عقارين مطابقين على عقارات، الأقرب أولاً.',
-      one: 'وجدت عقاراً واحداً مطابقاً على عقارات.',
-      zero: 'لا يوجد على عقارات ما يطابق كل ذلك بعد.',
+      other: 'وجدت $count عقار مطابق على أكارات، الأقرب أولاً.',
+      many: 'وجدت $count عقاراً مطابقاً على أكارات، الأقرب أولاً.',
+      few: 'وجدت $count عقارات مطابقة على أكارات، الأقرب أولاً.',
+      two: 'وجدت عقارين مطابقين على أكارات، الأقرب أولاً.',
+      one: 'وجدت عقاراً واحداً مطابقاً على أكارات.',
+      zero: 'لا يوجد على أكارات ما يطابق كل ذلك بعد.',
     );
     return '$_temp0';
   }
@@ -713,12 +713,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String a11yBeds(int count) {
-    return '$count غرف نوم';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count غرفة نوم',
+      few: '$count غرف نوم',
+      two: 'غرفتا نوم',
+      one: 'غرفة نوم واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
   String a11yBaths(int count) {
-    return '$count حمامات';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count حمّاماً',
+      few: '$count حمّامات',
+      two: 'حمّامان',
+      one: 'حمّام واحد',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -750,19 +766,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiInputHint => 'صف العقار الذي تبحث عنه…';
 
   @override
-  String get aiRefineHint => 'عدّل بحثك: «فقط عبدون» أو «ارفع الميزانية إلى ٩٠٠٬٠٠٠»';
+  String get aiRefineHint => 'عدّل بحثك: «فقط عبدون» أو «ارفع الميزانية إلى 900,000»';
 
   @override
   String get aiTry => 'جرّب';
 
   @override
-  String get aiExample1 => 'شقة ٣ غرف نوم في عبدون بأقل من ١٥٠ ألف دينار';
+  String get aiExample1 => 'شقة 3 غرف نوم في عبدون بأقل من 150 ألف دينار';
 
   @override
   String get aiExample2 => 'فلل في عمان مع حديقة وموقف سيارات';
 
   @override
-  String get aiExample3 => 'بدي شقة بعمان غرفتين وبسعر أقل من ٨٠ ألف دينار';
+  String get aiExample3 => 'بدي شقة بعمان غرفتين وبسعر أقل من 80 ألف دينار';
 
   @override
   String get aiBrief => 'ملخص الطلب';
@@ -878,12 +894,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String chipBedsMin(int count) {
-    return '$count+ غرف نوم';
+    return 'غرف النوم: $count أو أكثر';
   }
 
   @override
   String chipBathsMin(int count) {
-    return '$count+ حمامات';
+    return 'الحمّامات: $count أو أكثر';
   }
 
   @override
@@ -898,7 +914,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String chipAreaMin(String area) {
-    return '$area+ م²';
+    return 'المساحة: $area م² أو أكثر';
   }
 
   @override
@@ -952,7 +968,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get specRef => 'رقم العقار';
 
   @override
-  String get detailsApproxLocation => 'موقع تقريبي ضمن نحو ٣٠٠ متر. يحتفظ المالك بالعنوان الدقيق.';
+  String get detailsApproxLocation => 'موقع تقريبي ضمن نحو 300 متر. يحتفظ المالك بالعنوان الدقيق.';
 
   @override
   String get detailsExactLocation => 'موقع دقيق نشره المالك.';
@@ -1401,7 +1417,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get facebookLinkDisabled => 'ربط الحسابات غير مفعّل بعد. حاول لاحقاً.';
 
   @override
-  String get facebookTaken => 'حساب فيسبوك هذا مرتبط بحساب آخر على Akarat.ai. سجّل الدخول عبر فيسبوك لاستخدامه.';
+  String get facebookTaken => 'حساب فيسبوك هذا مرتبط بحساب آخر على أكارات. سجّل الدخول عبر فيسبوك لاستخدامه.';
 
   @override
   String get facebookOnlyWayIn => 'فيسبوك هو طريقة الدخول إلى هذا الحساب. أضف رقم هاتف أولاً، ثم يمكنك إلغاء ربطه.';
@@ -1439,14 +1455,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appleDisconnected => 'تم إلغاء ربط Apple';
 
   @override
-  String get appleTaken => 'معرّف Apple هذا مرتبط بحساب آخر على Akarat.ai. سجّل الدخول عبر Apple لاستخدامه.';
+  String get appleTaken => 'معرّف Apple هذا مرتبط بحساب آخر على أكارات. سجّل الدخول عبر Apple لاستخدامه.';
 
   @override
   String get appleOnlyWayIn => 'Apple هو طريقة الدخول إلى هذا الحساب. أضف رقم هاتف أولاً، ثم يمكنك إلغاء ربطه.';
 
   @override
   String get deleteAccountAppleNote =>
-      'تسجّل الدخول عبر Apple، لذا سيطلب منك Apple التأكيد بعد ذلك. ثم يُزال Akarat.ai من معرّف Apple الخاص بك أيضاً.';
+      'تسجّل الدخول عبر Apple، لذا سيطلب منك Apple التأكيد بعد ذلك. ثم يُزال أكارات من معرّف Apple الخاص بك أيضاً.';
 
   @override
   String get deleteAccountAppleCancelled => 'لم يُحذف شيء: أُلغي تأكيد Apple.';
@@ -1696,7 +1712,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get precisionApprox => 'دائرة تقريبية';
 
   @override
-  String get precisionApproxNote => 'يُنشر موقع يبعد حتى ٣٠٠ متر. العنوان الدقيق يبقى لك وحدك.';
+  String get precisionApproxNote => 'يُنشر موقع يبعد حتى 300 متر. العنوان الدقيق يبقى لك وحدك.';
 
   @override
   String get precisionExact => 'الموقع الدقيق';
@@ -1766,13 +1782,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mediaHelp =>
-      'حتى ٣٠ صورة ومقطع فيديو، منها مقطعا فيديو كحد أقصى. الصورة الأولى هي الغلاف: اسحب لإعادة الترتيب.';
+      'حتى 30 صورة ومقطع فيديو، منها مقطعا فيديو كحد أقصى. الصورة الأولى هي الغلاف: اسحب لإعادة الترتيب.';
 
   @override
   String get mediaCover => 'الغلاف';
 
   @override
-  String get mediaTooMany => 'الحد الأقصى ٣٠ ملفاً.';
+  String get mediaTooMany => 'الحد الأقصى 30 ملفاً.';
 
   @override
   String get mediaTooManyVideos => 'مقطعا فيديو كحد أقصى.';
@@ -2078,7 +2094,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteAccountDone => 'تم حذف حسابك.';
 
   @override
-  String get legalUpdated => 'آخر تحديث: آب ٢٠٢٦';
+  String get legalUpdated => 'آخر تحديث: آب 2026';
 
   @override
   String get privacyH1 => 'ما الذي نجمعه';
@@ -2152,7 +2168,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dailyAnyDates => 'أي تواريخ';
 
   @override
-  String get dailyAnyGuests => 'أي عدد';
+  String get dailyAnyGuests => 'عدد الضيوف';
 
   @override
   String get dailyAllCities => 'كل المدن';
@@ -2200,7 +2216,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String dailySleeps(int n) {
-    return 'يتسع لـ $n';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'يتسع لـ $n شخصاً',
+      few: 'يتسع لـ $n أشخاص',
+      two: 'يتسع لشخصين',
+      one: 'يتسع لشخص واحد',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2231,7 +2255,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String dailyTotalFor(String price, String nights) {
-    return '$price لـ $nights';
+    return '$price مقابل $nights';
   }
 
   @override
@@ -2350,7 +2374,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String bookingWhatsAppText(String name, String title, String from, String to, String nights, String guests) {
-    return 'مرحباً، أنا $name. وافقت على طلب حجزي في «$title» على عقارات من $from إلى $to ($nights، $guests). هل يمكننا ترتيب التفاصيل؟';
+    return 'مرحباً، أنا $name. وافقت على طلب حجزي في «$title» على أكارات من $from إلى $to ($nights، $guests). هل يمكننا ترتيب التفاصيل؟';
   }
 
   @override
@@ -2490,10 +2514,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'يراجع فريقنا الإعلانات اليومية قبل ظهورها. يحمل إعلانك علامة رمادية حتى الموافقة، ثم خضراء.';
 
   @override
-  String get listingMissingGuests => 'أدخل أقصى عدد ضيوف (من ١ إلى ٥٠).';
+  String get listingMissingGuests => 'أدخل أقصى عدد ضيوف (من 1 إلى 50).';
 
   @override
-  String get listingMinNightsRange => 'أقل مدة إقامة من ١ إلى ٣٠ ليلة.';
+  String get listingMinNightsRange => 'أقل مدة إقامة من 1 إلى 30 ليلة.';
 
   @override
   String get publishSuccessDaily => 'أُرسل للمراجعة. سنُعلمك عند الموافقة عليه.';
@@ -2596,17 +2620,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String dailyErrMinNights(int n) {
-    return 'أقل مدة إقامة هنا $n ليالٍ.';
+    return 'أقل عدد ليالٍ للإقامة هنا: $n.';
   }
 
   @override
   String dailyErrMaxNights(int n) {
-    return 'أطول مدة إقامة $n ليلة.';
+    return 'أقصى عدد ليالٍ للإقامة: $n.';
   }
 
   @override
   String dailyErrMaxGuests(int n) {
-    return 'يتسع هذا المكان لـ $n ضيوف كحد أقصى.';
+    return 'أقصى عدد ضيوف في هذا المكان: $n.';
   }
 
   @override
@@ -2649,7 +2673,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiHubCopied => 'تم النسخ';
 
   @override
-  String get aiHubDictate => 'تحدّث مع Akarat AI';
+  String get aiHubDictate => 'تحدّث مع أكارات AI';
 
   @override
   String get homeAiTitle => 'اسأل أكارات AI';
@@ -2865,12 +2889,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String advBedsMin(int n) {
-    return '$n+ غرف';
+    return 'غرف النوم: $n أو أكثر';
   }
 
   @override
   String advBathsMin(int n) {
-    return '$n+ حمامات';
+    return 'الحمّامات: $n أو أكثر';
   }
 
   @override
@@ -2970,7 +2994,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String advDays(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n يوم', two: 'يومين', one: 'يوم واحد');
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n يوماً',
+      few: '$n أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+    );
     return '$_temp0';
   }
 
@@ -3107,7 +3138,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get svAddress => 'الشارع والبناية والطابق *';
 
   @override
-  String get svAddressHint => 'مثلاً: شارع الكندي، بناية ١٢، الطابق الثالث، شقة ٥';
+  String get svAddressHint => 'مثلاً: شارع الكندي، بناية 12، الطابق الثالث، شقة 5';
 
   @override
   String get svPin => 'الموقع على الخريطة (اختياري)';
@@ -3134,13 +3165,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get svWindowAny => 'أي وقت';
 
   @override
-  String get svWindowMorning => 'صباحاً (٨–١٢)';
+  String get svWindowMorning => 'صباحاً (8–12)';
 
   @override
-  String get svWindowAfternoon => 'بعد الظهر (١٢–٥)';
+  String get svWindowAfternoon => 'بعد الظهر (12–5)';
 
   @override
-  String get svWindowEvening => 'مساءً (٥–٩)';
+  String get svWindowEvening => 'مساءً (5–9)';
 
   @override
   String get svUrgency => 'ما مدى الاستعجال؟ *';
@@ -3164,13 +3195,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get svUrgEmergencyNote => 'تسريب أو خطر أو عطل كامل';
 
   @override
-  String get svEmergencyWarning => 'إن كان أحد في خطر، أو شممت رائحة غاز أو رأيت حريقاً، اتصل بالرقم ٩١١ أولاً.';
+  String get svEmergencyWarning => 'إن كان أحد في خطر، أو شممت رائحة غاز أو رأيت حريقاً، اتصل بالرقم 911 أولاً.';
 
   @override
   String get svPhotos => 'صور (اختياري)';
 
   @override
-  String get svPhotosHint => 'حتى ٦ صور. لا يراها إلا أنت وفريق عقارات.';
+  String get svPhotosHint => 'حتى 6 صور. لا يراها إلا أنت وفريق أكارات.';
 
   @override
   String get svAddPhotos => 'أضف صوراً';
@@ -3202,7 +3233,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get svPrivacy => 'لا يرى طلبك وصورك إلا أنت وفريق عقارات.';
+  String get svPrivacy => 'لا يرى طلبك وصورك إلا أنت وفريق أكارات.';
 
   @override
   String get svFixBelow => 'بعض البيانات تحتاج إلى مراجعة، وهي معلَّمة أدناه.';
@@ -3211,10 +3242,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get svErrCategory => 'اختر خدمة.';
 
   @override
-  String get svErrCustom => 'اكتب اسم الخدمة بكلمات قليلة (من ٢ إلى ٨٠ حرفاً).';
+  String get svErrCustom => 'اكتب اسم الخدمة بكلمات قليلة (من 2 إلى 80 حرفاً).';
 
   @override
-  String get svErrDesc => 'صِف المشكلة في ١٠ أحرف على الأقل.';
+  String get svErrDesc => 'صِف المشكلة في 10 أحرف على الأقل.';
 
   @override
   String get svErrPlace => 'اختر المدينة أو البلدة.';
@@ -3223,7 +3254,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get svErrHood => 'هذا الحي ليس في المدينة المختارة. اختره من جديد.';
 
   @override
-  String get svErrAddress => 'اكتب الشارع والبناية (٣ أحرف على الأقل).';
+  String get svErrAddress => 'اكتب الشارع والبناية (3 أحرف على الأقل).';
 
   @override
   String get svErrPin => 'الدبوس خارج الأردن. حرّكه أو أزله.';
@@ -3244,7 +3275,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get svErrEmail => 'البريد الإلكتروني غير صحيح.';
 
   @override
-  String get svErrTooMany => 'أرسلت ١٠ طلبات خلال يوم. انتظر قليلاً قبل إرسال طلب آخر.';
+  String get svErrTooMany => 'أرسلت 10 طلبات خلال يوم. انتظر قليلاً قبل إرسال طلب آخر.';
 
   @override
   String get svErrSignIn => 'سجّل الدخول لإرسال طلبك.';
@@ -3253,10 +3284,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get svErrPhotoType => 'يجب أن تكون الصور بصيغة JPEG أو PNG أو WebP أو HEIC.';
 
   @override
-  String get svErrPhotoSize => 'حجم كل صورة حتى ٨ ميغابايت.';
+  String get svErrPhotoSize => 'حجم كل صورة حتى 8 ميغابايت.';
 
   @override
-  String get svErrPhotoCount => 'حتى ٦ صور.';
+  String get svErrPhotoCount => 'حتى 6 صور.';
 
   @override
   String get svErrNetwork => 'انقطع الاتصال. اضغط «أرسل الطلب» مجدداً، ولن يُنشأ طلب ثانٍ.';
@@ -3347,7 +3378,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get svUpdates => 'التحديثات';
 
   @override
-  String get svTeamNote => 'من فريق عقارات';
+  String get svTeamNote => 'من فريق أكارات';
 
   @override
   String get svYourNote => 'سببك';
@@ -3414,7 +3445,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mapLocateOff => 'شغّل خدمات الموقع لترى مكانك.';
 
   @override
-  String get mapLocateDenied => 'لا يُسمح لـ Akarat.ai برؤية موقعك. اسمح بذلك من الإعدادات.';
+  String get mapLocateDenied => 'لا يُسمح لأكارات برؤية موقعك. اسمح بذلك من الإعدادات.';
 
   @override
   String get mapLocateFailed => 'تعذّر تحديد موقعك. حاول مجدداً.';
@@ -3494,4 +3525,38 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get dealDaily => 'يومي';
+
+  @override
+  String get dailyGuestsTitle => 'كم عدد الضيوف؟';
+
+  @override
+  String mapInView(int count, int total) {
+    return '$count من $total في هذه المنطقة';
+  }
+
+  @override
+  String get badgeNew => 'جديد';
+
+  @override
+  String get specPricePerSqm => 'سعر المتر المربع';
+
+  @override
+  String pricePerSqmValue(String price) {
+    return '$price دينار للمتر المربع';
+  }
+
+  @override
+  String filterShowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'اعرض $count إعلان',
+      many: 'اعرض $count إعلاناً',
+      few: 'اعرض $count إعلانات',
+      two: 'اعرض إعلانين',
+      one: 'اعرض إعلاناً واحداً',
+      zero: 'لا إعلانات مطابقة',
+    );
+    return '$_temp0';
+  }
 }

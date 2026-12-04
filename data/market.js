@@ -98,7 +98,7 @@ export const AMENITIES = [
   { id: 'balcony',   en: 'Balcony',            ar: 'شرفة' },
   { id: 'elevator',  en: 'Elevator',           ar: 'مصعد' },
   { id: 'furnished', en: 'Furnished',          ar: 'مفروش' },
-  { id: 'security',  en: '24/7 security',      ar: 'حراسة ٢٤ ساعة' },
+  { id: 'security',  en: '24/7 security',      ar: 'حراسة على مدار 24 ساعة' },
   { id: 'heating',   en: 'Central heating',    ar: 'تدفئة مركزية' },
   { id: 'ac',        en: 'Air conditioning',   ar: 'تكييف' },
   { id: 'solar',     en: 'Solar water heater', ar: 'سخان شمسي' },

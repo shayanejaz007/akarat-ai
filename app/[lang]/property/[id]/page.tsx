@@ -21,7 +21,7 @@ import { ALL_CITIES as CITIES, ALL_NEIGHBORHOODS as NEIGHBORHOODS, TYPES, AMENIT
 export const revalidate = 300;
 export const dynamicParams = true;
 
-const SITE = "https://akarat.ai";
+import { SITE_URL as SITE } from "../../../../lib/site";
 type Lang = "en" | "ar";
 
 export function generateStaticParams() {
@@ -50,7 +50,8 @@ function placeOf(row: Listing, lang: Lang) {
 
 function priceOf(row: Listing, lang: Lang) {
   if (row.price_on_request && row.deal !== "daily") return lang === "ar" ? "السعر عند الطلب" : "Price on request";
-  const n = new Intl.NumberFormat(lang === "ar" ? "ar-JO" : "en-JO").format(row.price_jod);
+  // Western digits in both languages, as the app and the marketplace show them.
+  const n = new Intl.NumberFormat("en-US").format(row.price_jod);
   const jod = lang === "ar" ? "دينار" : "JOD";
   if (row.deal === "rent") return `${n} ${jod}${lang === "ar" ? " / شهرياً" : " / month"}`;
   if (row.deal === "daily") return `${n} ${jod}${lang === "ar" ? " / ليلة" : " / night"}`;

@@ -252,11 +252,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tourMapDealBody => 'Choose what the map shows: homes for sale or for rent, one at a time.';
 
   @override
-  String get tourMapPinsTitle => 'Read the pins';
+  String get tourMapPinsTitle => 'Read the map';
 
   @override
   String get tourMapPinsBody =>
-      'Each pin shows the price. A number groups pins that are close together: tap it to zoom in. A shaded circle means the owner shared an approximate location. Tap a pin to preview the property.';
+      'Red diamonds are for sale, blue for rent and green for daily rentals. Zoom in and each diamond turns into its price. A numbered circle groups properties that are close together: tap it to zoom in. A shaded circle means the owner shared an approximate location. Tap any marker to preview the property.';
 
   @override
   String get tourMapFiltersTitle => 'Narrow it down';
@@ -714,12 +714,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String a11yBeds(int count) {
-    return '$count bedrooms';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count bedrooms', one: '1 bedroom');
+    return '$_temp0';
   }
 
   @override
   String a11yBaths(int count) {
-    return '$count bathrooms';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count bathrooms', one: '1 bathroom');
+    return '$_temp0';
   }
 
   @override
@@ -3467,4 +3469,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dealDaily => 'Daily';
+
+  @override
+  String get dailyGuestsTitle => 'How many guests?';
+
+  @override
+  String mapInView(int count, int total) {
+    return '$count of $total in this area';
+  }
+
+  @override
+  String get badgeNew => 'New';
+
+  @override
+  String get specPricePerSqm => 'Price per m²';
+
+  @override
+  String pricePerSqmValue(String price) {
+    return '$price JOD per m²';
+  }
+
+  @override
+  String filterShowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count listings',
+      one: 'Show 1 listing',
+      zero: 'No listings match',
+    );
+    return '$_temp0';
+  }
 }

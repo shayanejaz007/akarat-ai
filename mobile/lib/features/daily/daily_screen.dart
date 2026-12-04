@@ -404,7 +404,7 @@ class _GuestsSheetState extends State<_GuestsSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.dailyAnyGuests, style: context.text.titleLarge),
+          Text(l.dailyGuestsTitle, style: context.text.titleLarge),
           const SizedBox(height: Space.md),
           Row(
             children: [

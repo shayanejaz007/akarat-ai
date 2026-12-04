@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/localization/l10n.dart';
@@ -10,19 +12,26 @@ import '../../shared/reference/market_data.dart';
 import '../../shared/reference/places.dart';
 import '../../shared/widgets/pickers.dart';
 
-/// Edits a copy of the filters and returns it on "Show results".
-Future<ListingFilters?> showFiltersSheet(BuildContext context, ListingFilters current) {
+/// Edits a copy of the filters and returns it on "Show results". With a
+/// [counter], the button says how many listings the filters will show, as
+/// they are changed.
+Future<ListingFilters?> showFiltersSheet(
+  BuildContext context,
+  ListingFilters current, {
+  Future<int> Function(ListingFilters)? counter,
+}) {
   return showModalBottomSheet<ListingFilters>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _FiltersSheet(initial: current),
+    builder: (_) => _FiltersSheet(initial: current, counter: counter),
   );
 }
 
 class _FiltersSheet extends StatefulWidget {
-  const _FiltersSheet({required this.initial});
+  const _FiltersSheet({required this.initial, this.counter});
   final ListingFilters initial;
+  final Future<int> Function(ListingFilters)? counter;
 
   @override
   State<_FiltersSheet> createState() => _FiltersSheetState();
@@ -35,8 +44,53 @@ class _FiltersSheetState extends State<_FiltersSheet> {
   late final _minArea = TextEditingController(text: _f.minArea?.toString() ?? '');
   late final _maxArea = TextEditingController(text: _f.maxArea?.toString() ?? '');
 
+  /// The live count: what the filters were last counted for, and the answer
+  /// (null while counting, or when it could not be counted).
+  ListingFilters? _counted;
+  int? _count;
+  Timer? _countTimer;
+  int _countRun = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_minPrice, _maxPrice, _minArea, _maxArea]) {
+      c.addListener(_recount);
+    }
+    _recount();
+  }
+
+  /// Counts again a moment after the last change, so typing a price sends
+  /// one request, not one per digit.
+  void _recount() {
+    final counter = widget.counter;
+    if (counter == null) return;
+    final f = _result();
+    if (f == _counted) return;
+    _countTimer?.cancel();
+    if (_count != null && mounted) setState(() => _count = null);
+    _countTimer = Timer(const Duration(milliseconds: 350), () async {
+      final run = ++_countRun;
+      _counted = f;
+      try {
+        final n = await counter(f);
+        if (mounted && run == _countRun) setState(() => _count = n);
+      } on Object {
+        // The button keeps its plain wording.
+        if (mounted && run == _countRun) setState(() => _counted = null);
+      }
+    });
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _recount();
+  }
+
   @override
   void dispose() {
+    _countTimer?.cancel();
     for (final c in [_minPrice, _maxPrice, _minArea, _maxArea]) {
       c.dispose();
     }
@@ -181,7 +235,10 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () => Navigator.pop(context, _result()),
-                  child: Text(l.filterShowResults),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(_count == null ? l.filterShowResults : l.filterShowCount(_count!)),
+                  ),
                 ),
               ),
             ),

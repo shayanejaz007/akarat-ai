@@ -53,35 +53,36 @@ void main() {
     Future<List<Override>> overrides() =>
         TestDeps(listings: FakeListingsRepository(rows: _rows)).overrides(googleMaps: true);
 
-    testWidgets('Explore draws Google\'s map: every listing its own price pin at any zoom, and a tap selects one', (
-      tester,
-    ) async {
-      await pumpScreen(tester, const ExploreScreen(), overrides: await overrides());
-      await tester.pump(const Duration(milliseconds: 300));
-      await _drawPins(tester);
-      expect(find.byKey(const ValueKey('fake-google-map')), findsOneWidget);
-      expect(find.text('© OpenStreetMap'), findsNothing, reason: "Google's map, not the key-free one");
+    testWidgets(
+      'Explore draws Google\'s map: close listings share a marker zoomed out, prices zoomed in, a tap selects one',
+      (tester) async {
+        await pumpScreen(tester, const ExploreScreen(), overrides: await overrides());
+        await tester.pump(const Duration(milliseconds: 300));
+        await _drawPins(tester);
+        expect(find.byKey(const ValueKey('fake-google-map')), findsOneWidget);
+        expect(find.text('© OpenStreetMap'), findsNothing, reason: "Google's map, not the key-free one");
 
-      // At the country view the two Amman listings are two price pins, never
-      // one numbered circle; the one without a location is not on the map.
-      final ids = [_rows[0].id, _rows[1].id];
-      expect(google.markers.keys.map((m) => m.value), unorderedEquals(ids));
-      expect(google.markers[MarkerId(_rows[0].id)]!.anchor.dy, greaterThan(0.8), reason: "a price pin's tip");
-      expect(google.circles, hasLength(1), reason: 'the approximate location is a shaded circle');
+        // At the country view the two Amman listings are too close to tell
+        // apart: one marker counting both. The one without a location is not on
+        // the map.
+        final ids = [_rows[0].id, _rows[1].id];
+        expect(google.markers.keys.map((m) => m.value).single, startsWith('c|'));
+        expect(google.circles, hasLength(1), reason: 'the approximate location is a shaded circle');
 
-      // Zoomed in, the same two price pins.
-      google.zoomTo(15);
-      await tester.pump();
-      await _drawPins(tester);
-      expect(google.markers.keys.map((m) => m.value), unorderedEquals(ids));
-      expect(google.markers[MarkerId(_rows[0].id)]!.anchor.dy, greaterThan(0.8));
+        // Zoomed in, each is its own price pin.
+        google.zoomTo(15);
+        await tester.pump();
+        await _drawPins(tester);
+        expect(google.markers.keys.map((m) => m.value), unorderedEquals(ids));
+        expect(google.markers[MarkerId(_rows[0].id)]!.anchor.dy, greaterThan(0.8), reason: "a price pin's tip");
 
-      google.tapMarker(_rows[1].id);
-      await tester.pump();
-      await _drawPins(tester);
-      expect(google.markers[MarkerId(_rows[1].id)]!.zIndexInt, 2, reason: 'the chosen pin is drawn on top');
-      expect(google.markers[MarkerId(_rows[0].id)]!.zIndexInt, 1);
-    });
+        google.tapMarker(_rows[1].id);
+        await tester.pump();
+        await _drawPins(tester);
+        expect(google.markers[MarkerId(_rows[1].id)]!.zIndexInt, 4, reason: 'the chosen pin is drawn on top');
+        expect(google.markers[MarkerId(_rows[0].id)]!.zIndexInt, 2, reason: "prices sit above diamonds, below the chosen one");
+      },
+    );
 
     testWidgets('the satellite switch changes every map and is remembered', (tester) async {
       await pumpScreen(tester, const ExploreScreen(), overrides: await overrides());

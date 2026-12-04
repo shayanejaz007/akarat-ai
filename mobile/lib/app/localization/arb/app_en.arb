@@ -91,8 +91,8 @@
   "tourProfileGuestBody": "Log in here to list a property in a few guided steps, then answer inquiries from buyers and tenants.",
   "tourMapDealTitle": "Sale or rent",
   "tourMapDealBody": "Choose what the map shows: homes for sale or for rent, one at a time.",
-  "tourMapPinsTitle": "Read the pins",
-  "tourMapPinsBody": "Each pin shows the price. A number groups pins that are close together: tap it to zoom in. A shaded circle means the owner shared an approximate location. Tap a pin to preview the property.",
+  "tourMapPinsTitle": "Read the map",
+  "tourMapPinsBody": "Red diamonds are for sale, blue for rent and green for daily rentals. Zoom in and each diamond turns into its price. A numbered circle groups properties that are close together: tap it to zoom in. A shaded circle means the owner shared an approximate location. Tap any marker to preview the property.",
   "tourMapFiltersTitle": "Narrow it down",
   "tourMapFiltersBody": "Filter by city, type, rooms, price and size.",
   "tourMapToggleTitle": "Prefer a list?",
@@ -263,7 +263,7 @@
   "noPhotos": "No photos yet",
   "a11ySave": "Save property",
   "a11yUnsave": "Remove from saved",
-  "a11yBeds": "{count} bedrooms",
+  "a11yBeds": "{count, plural, =1{1 bedroom} other{{count} bedrooms}}",
   "@a11yBeds": {
     "placeholders": {
       "count": {
@@ -271,7 +271,7 @@
       }
     }
   },
-  "a11yBaths": "{count} bathrooms",
+  "a11yBaths": "{count, plural, =1{1 bathroom} other{{count} bathrooms}}",
   "@a11yBaths": {
     "placeholders": {
       "count": {
@@ -1738,5 +1738,43 @@
   "fieldPriceOnRequest": "Price on request",
   "fieldPriceOnRequestHelp": "No price is published; people call you to ask. Listings with a price usually rank higher.",
   "sortBest": "Best first",
-  "dealDaily": "Daily"
+  "dealDaily": "Daily",
+  "dailyGuestsTitle": "How many guests?",
+  "@dailyGuestsTitle": {
+    "description": "Title of the sheet that picks how many guests a daily rental must sleep."
+  },
+  "mapInView": "{count} of {total} in this area",
+  "@mapInView": {
+    "description": "The map chip once the map is panned or zoomed so that only some listings are on screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeNew": "New",
+  "specPricePerSqm": "Price per m²",
+  "pricePerSqmValue": "{price} JOD per m²",
+  "@badgeNew": {
+    "description": "Card flag on a listing published in the last seven days."
+  },
+  "@pricePerSqmValue": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "filterShowCount": "{count, plural, =0{No listings match} =1{Show 1 listing} other{Show {count} listings}}",
+  "@filterShowCount": {
+    "description": "The filter sheet button, with how many listings the filters will show.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

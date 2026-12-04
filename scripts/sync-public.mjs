@@ -40,7 +40,9 @@ function loadEnvFile(file) {
 // Next's own precedence: .env.local overrides .env.
 const envLoaded = loadEnvFile('.env.local') + loadEnvFile('.env');
 
-const items = ['Akarat.dc.html', 'support.js', 'assets', 'lib', 'data'];
+// Akarat.dc.html is not copied: app/route.ts and app/[lang]/route.ts serve it,
+// rendered (lib/shell.ts). A copy in public/ would be a second, raw entrance.
+const items = ['support.js', 'assets', 'lib', 'data'];
 
 async function copyFile(src, dest) {
   // Remove first: an existing read-only target cannot be overwritten.
@@ -71,6 +73,9 @@ async function copyTree(src, dest) {
 }
 
 await mkdir('public', { recursive: true });
+
+// A copy left by an older version of this script would still be served.
+await rm(join('public', 'Akarat.dc.html'), { force: true });
 
 for (const item of items) {
   if (!existsSync(item)) {

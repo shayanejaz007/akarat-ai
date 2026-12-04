@@ -25,19 +25,13 @@ const nextConfig = {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
 
-  async rewrites() {
-    // The application itself is a single self-contained document served from
-    // public/. Next handles the API routes, auth middleware and metadata.
-    //
-    // /en and /ar are served the same document. They exist because the
-    // canonical and hreflang tags in app/metadata.ts point at them: without
-    // these two lines those URLs 404, and a 404 is what search engines index
-    // as the canonical page.
-    return [
-      { source: '/', destination: '/Akarat.dc.html' },
-      { source: '/en', destination: '/Akarat.dc.html' },
-      { source: '/ar', destination: '/Akarat.dc.html' }
-    ];
+  // /, /en and /ar are route handlers now (app/route.ts, app/[lang]/route.ts)
+  // that serve the application with server-rendered content and per-language
+  // metadata: see lib/shell.ts. They read Akarat.dc.html from the repository
+  // root, so it has to travel with those functions.
+  outputFileTracingIncludes: {
+    '/': ['./Akarat.dc.html'],
+    '/[lang]': ['./Akarat.dc.html'],
   },
 
   async redirects() {
@@ -47,6 +41,9 @@ const nextConfig = {
     // is the default for the same reason it is the x-default in metadata: it
     // is what a reader of neither language should land on.
     return [
+      // The raw template used to be served from here. Anything that indexed
+      // or bookmarked it lands on the real page instead.
+      { source: '/Akarat.dc.html', destination: '/', permanent: true },
       { source: '/privacy', destination: '/en/privacy', permanent: false },
       { source: '/terms', destination: '/en/terms', permanent: false },
       { source: '/data-deletion', destination: '/en/data-deletion', permanent: false }

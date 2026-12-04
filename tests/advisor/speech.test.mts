@@ -1,0 +1,103 @@
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+
+// The website's speaker (createSpeaker in lib/advisor-client.js): the neural
+// voice from /api/ai/speech when the site has one, a piece at a time, and a
+// clean fallback when it has none.
+
+let available = true;
+let failPosts = false;
+const posts: { text: string; lang: string }[] = [];
+const played: string[] = [];
+
+class FakeAudio {
+  static last: FakeAudio;
+  src = "";
+  paused = true;
+  preload = "";
+  onended: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor() { FakeAudio.last = this; }
+  play() {
+    this.paused = false;
+    if (!this.src.startsWith("data:")) {
+      played.push(this.src);
+      setTimeout(() => { this.paused = true; this.onended?.(); }, 2);
+    }
+    return Promise.resolve();
+  }
+  pause() { this.paused = true; }
+}
+
+(globalThis as any).window = { Audio: FakeAudio };
+let blobs = 0;
+(URL as any).createObjectURL = () => `blob:${++blobs}`;
+(URL as any).revokeObjectURL = () => {};
+(globalThis as any).fetch = async (url: string, init?: { method?: string; body?: string }) => {
+  assert.equal(url, "/api/ai/speech");
+  if (!init?.method) return new Response(JSON.stringify({ available }), { status: 200 });
+  if (failPosts) return new Response("{}", { status: 502 });
+  posts.push(JSON.parse(init.body!));
+  return new Response(new Blob(["mp3"]), { status: 200 });
+};
+
+const { createSpeaker, speechChunks } = await import("../../lib/advisor-client.js");
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const said = (s: ReturnType<typeof createSpeaker>, text: string) =>
+  new Promise<string>(done => s!.speak(text, { onEnd: done }));
+
+beforeEach(() => { available = true; failPosts = false; posts.length = 0; played.length = 0; });
+
+const reply =
+  "هلا! لقيتلك ثلاث شقق بعبدون ضمن ميزانيتك. أحسن وحدة فيها ثلاث غرف نوم وبلكونة كبيرة، سعرها حوالي مية وعشرين ألف دينار. " +
+  "بتحب أحجزلك معاينة؟ أو بدك أدوّرلك بخلدا كمان؟";
+
+test("speechChunks: a short first piece, cut between sentences, nothing lost", () => {
+  const parts = speechChunks(reply);
+  assert.ok(parts.length >= 2);
+  assert.ok(parts[0].length <= 160);
+  assert.equal(parts.join(" ").replace(/\s+/g, " "), reply.trim().replace(/\s+/g, " "));
+  for (const p of parts) assert.ok(p.length <= 360);
+  // One endless sentence is still cut, at a space.
+  const long = Array.from({ length: 120 }, (_, i) => `word${i}`).join(" ");
+  for (const p of speechChunks(long)) assert.ok(p.length <= 360 && !p.startsWith(" "));
+});
+
+test("with a neural voice, every piece is fetched and played in order, then 'spoken'", async () => {
+  const s = createSpeaker();
+  s!.prime();
+  assert.equal(await said(s, reply), "spoken");
+  assert.deepEqual(posts.map(p => p.text), speechChunks(reply));
+  assert.ok(posts.every(p => p.lang === "ar"));
+  assert.equal(played.length, posts.length);
+});
+
+test("English replies ask for the English voice", async () => {
+  const s = createSpeaker();
+  assert.equal(await said(s, "Hi! I found three flats in Abdoun within your budget."), "spoken");
+  assert.equal(posts[0].lang, "en");
+});
+
+test("with no neural voice and no browser voice, it says so instead of hanging", async () => {
+  available = false;
+  const s = createSpeaker();
+  assert.equal(await said(s, reply), "no-voice");
+  assert.equal(posts.length, 0);
+});
+
+test("a failed fetch falls back rather than going quiet", async () => {
+  failPosts = true;
+  const s = createSpeaker();
+  assert.equal(await said(s, reply), "no-voice");
+});
+
+test("stop() silences it, and the stopped reply never reports an end", async () => {
+  const s = createSpeaker();
+  let ended = false;
+  s!.speak(reply, { onEnd: () => { ended = true; } });
+  await wait(3);
+  s!.stop();
+  await wait(30);
+  assert.equal(ended, false);
+  assert.equal(FakeAudio.last.paused, true);
+});

@@ -9,7 +9,7 @@ import type { Metadata, Viewport } from "next";
  * in a client-side head can collapse.
  */
 
-const SITE = "https://akarat.ai";
+import { SITE_URL as SITE } from "../lib/site";
 
 /**
  * Next 14 moved themeColor, colorScheme and the viewport tag out of the

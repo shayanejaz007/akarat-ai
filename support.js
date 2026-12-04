@@ -1,4 +1,7 @@
 // GENERATED from dc-runtime/src/*.ts — do not edit. Rebuild with `cd dc-runtime && bun run build`.
+// dc-runtime's source is not in this repository. Two Akarat.ai changes are made
+// here by hand, each marked "Akarat.ai:" (parseDcDocument and boot): carry them
+// over if this file is ever regenerated. See lib/shell.ts.
 "use strict";
 (() => {
   var __defProp = Object.defineProperty;
@@ -28,8 +31,19 @@
     const { props, preview } = parseDataProps(
       scriptEl?.getAttribute("data-props") ?? null
     );
+    // Akarat.ai: the server ships the template as a JSON string in
+    // <script id="dc-template"> (lib/shell.ts), so a reader that does not run
+    // scripts never sees a raw {{ }} hole. It is the source text, exactly.
+    const tplEl = doc.getElementById("dc-template");
+    let template = dc.innerHTML;
+    if (tplEl) {
+      try {
+        template = JSON.parse(tplEl.textContent || '""');
+      } catch {
+      }
+    }
     return {
-      template: dc.innerHTML,
+      template,
       js: scriptEl ? scriptEl.textContent || "" : "",
       props,
       preview
@@ -155,7 +169,10 @@
     runtime.markFetched(rootName);
     runtime.setRootName(rootName);
     runtime.adoptParsed(rootName, parsed);
-    if (!window.__resources) {
+    // Akarat.ai: re-reading the page for its source text is only needed when
+    // the template came from the parsed DOM. With #dc-template it already is
+    // the source, and the second download of the document is skipped.
+    if (!window.__resources && !doc.getElementById("dc-template")) {
       fetch(location.href).then((res) => res.ok ? res.text() : "").then((t) => {
         const raw = t ? parseDcText(t) : null;
         if (raw?.template) runtime.updateHtml(rootName, raw.template);

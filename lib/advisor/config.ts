@@ -164,7 +164,7 @@ export function portalFor(url: string): Portal | null {
   return PORTALS.find(p => host === p.host || host.endsWith("." + p.host)) ?? null;
 }
 
-export const SITE_URL = (env("NEXT_PUBLIC_SITE_URL") || "https://akarat.ai").replace(/\/+$/, "");
+export const SITE_URL = (env("NEXT_PUBLIC_SITE_URL") || "https://www.akarat.ai").replace(/\/+$/, "");
 
 /* ── What a turn costs ───────────────────────────────────────────────────
    Prices live in lib/ai-models.ts. */

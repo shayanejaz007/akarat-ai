@@ -539,13 +539,13 @@ abstract class AppLocalizations {
   /// No description provided for @tourMapPinsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Read the pins'**
+  /// **'Read the map'**
   String get tourMapPinsTitle;
 
   /// No description provided for @tourMapPinsBody.
   ///
   /// In en, this message translates to:
-  /// **'Each pin shows the price. A number groups pins that are close together: tap it to zoom in. A shaded circle means the owner shared an approximate location. Tap a pin to preview the property.'**
+  /// **'Red diamonds are for sale, blue for rent and green for daily rentals. Zoom in and each diamond turns into its price. A numbered circle groups properties that are close together: tap it to zoom in. A shaded circle means the owner shared an approximate location. Tap any marker to preview the property.'**
   String get tourMapPinsBody;
 
   /// No description provided for @tourMapFiltersTitle.
@@ -1361,13 +1361,13 @@ abstract class AppLocalizations {
   /// No description provided for @a11yBeds.
   ///
   /// In en, this message translates to:
-  /// **'{count} bedrooms'**
+  /// **'{count, plural, =1{1 bedroom} other{{count} bedrooms}}'**
   String a11yBeds(int count);
 
   /// No description provided for @a11yBaths.
   ///
   /// In en, this message translates to:
-  /// **'{count} bathrooms'**
+  /// **'{count, plural, =1{1 bathroom} other{{count} bathrooms}}'**
   String a11yBaths(int count);
 
   /// No description provided for @aiTitle.
@@ -6391,6 +6391,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Daily'**
   String get dealDaily;
+
+  /// Title of the sheet that picks how many guests a daily rental must sleep.
+  ///
+  /// In en, this message translates to:
+  /// **'How many guests?'**
+  String get dailyGuestsTitle;
+
+  /// The map chip once the map is panned or zoomed so that only some listings are on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} in this area'**
+  String mapInView(int count, int total);
+
+  /// Card flag on a listing published in the last seven days.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get badgeNew;
+
+  /// No description provided for @specPricePerSqm.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per m²'**
+  String get specPricePerSqm;
+
+  /// No description provided for @pricePerSqmValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} JOD per m²'**
+  String pricePerSqmValue(String price);
+
+  /// The filter sheet button, with how many listings the filters will show.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No listings match} =1{Show 1 listing} other{Show {count} listings}}'**
+  String filterShowCount(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

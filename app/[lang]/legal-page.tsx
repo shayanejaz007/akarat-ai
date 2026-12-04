@@ -17,7 +17,7 @@ import { legalDoc, LEGAL_UPDATED } from "../../lib/legal.js";
 
 export const revalidate = 3600;
 
-const SITE = "https://akarat.ai";
+import { SITE_URL as SITE } from "../../lib/site";
 type Lang = "en" | "ar";
 type Which = "privacy" | "terms" | "deletion";
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_map/flutter_map.dart';
@@ -6,12 +7,14 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/localization/l10n.dart';
 import '../../app/theme/tokens.dart';
 import '../../shared/models/listing.dart';
 import '../config/env.dart';
 import '../utils/geo.dart';
 import 'google_map_views.dart';
 import 'locate.dart';
+import 'pin_layout.dart';
 
 /// Map widgets. With a Google Maps key built in, Google's native maps draw
 /// them (google_map_views.dart), with satellite imagery; without one, the
@@ -28,19 +31,34 @@ final mapTilesProvider = Provider<bool>((ref) => true);
 
 /// Pin colours. Fixed rather than themed: they have to mean the same thing
 /// on light and dark maps.
+/// The listings map's colours, one per kind of deal: red for sale, blue for
+/// rent, green for daily rentals (the red and green of Jordan's flag), grey
+/// once a listing is sold or rented. White text reads on all four.
 class MapPins {
   const MapPins._();
-  static const sale = Color(0xFF2A2A2C);
+  static const sale = Color(0xFFCE1126);
   static const saleText = Colors.white;
-  static const rent = Color(0xFFE0AE45);
-  static const rentText = Color(0xFF2A1E05);
-  static const daily = Color(0xFF8A5D17);
+  static const rent = Color(0xFF1D6FE0);
+  static const rentText = Colors.white;
+  static const daily = Color(0xFF007A3D);
   static const dailyText = Colors.white;
+  static const closed = Color(0xFF8E9893);
+
+  /// A cluster of listings of more than one kind.
+  static const mixed = Color(0xFF2A2A2C);
+
+  /// The single location pin of a listing's own map and the pin picker,
+  /// which stands for a place, not a deal.
+  static const place = Color(0xFF2A2A2C);
 
   static Color of(Listing l) => l.isClosed ? closed : (l.isDaily ? daily : (l.isRent ? rent : sale));
-  static Color textOf(Listing l) =>
-      l.isClosed ? Colors.white : (l.isDaily ? dailyText : (l.isRent ? rentText : saleText));
-  static const closed = Color(0xFF8E9893);
+  static Color textOf(Listing l) => Colors.white;
+
+  /// One colour for a cluster: its listings' own when they are all alike.
+  static Color ofAll(Iterable<Listing> ls) {
+    final colours = ls.map(of).toSet();
+    return colours.length == 1 ? colours.first : mixed;
+  }
 }
 
 const _jordan = LatLng(31.25, 36.2);
@@ -70,9 +88,9 @@ List<Listing> spreadPins(List<Listing> pins) {
   ];
 }
 
-/// Every listing keeps a price pin of its own at every zoom; nothing is
-/// merged into a numbered circle. Zoomed out, pins in a busy area overlap
-/// until the map is zoomed in.
+/// Zoomed out, listings are small diamonds in their deal's colour, and those
+/// too close to tell apart merge into a numbered circle. Zooming in, each
+/// diamond turns into its price wherever the label has room (pin_layout.dart).
 
 Widget _tiles(BuildContext context, WidgetRef ref) {
   if (!ref.watch(mapTilesProvider)) return const SizedBox.shrink();
@@ -113,6 +131,7 @@ class ListingsMap extends ConsumerWidget {
     this.focus,
     this.bottomInset = 0,
     this.topInset = 0,
+    this.onView,
   });
 
   final List<Listing> listings;
@@ -128,6 +147,10 @@ class ListingsMap extends ConsumerWidget {
   final double topInset;
   final double bottomInset;
 
+  /// What is on screen, each time the camera settles: Explore's cards and
+  /// count follow it.
+  final ValueChanged<MapView>? onView;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (useGoogleMaps(ref)) {
@@ -139,6 +162,7 @@ class ListingsMap extends ConsumerWidget {
         focus: focus,
         topInset: topInset,
         bottomInset: bottomInset,
+        onView: onView,
       );
     }
     return _TileListingsMap(
@@ -149,6 +173,7 @@ class ListingsMap extends ConsumerWidget {
       focus: focus,
       topInset: topInset,
       bottomInset: bottomInset,
+      onView: onView,
     );
   }
 }
@@ -162,6 +187,7 @@ class _TileListingsMap extends ConsumerStatefulWidget {
     this.focus,
     this.bottomInset = 0,
     this.topInset = 0,
+    this.onView,
   });
 
   final List<Listing> listings;
@@ -176,6 +202,10 @@ class _TileListingsMap extends ConsumerStatefulWidget {
   /// Room taken by floating controls, so fitted pins are not hidden under them.
   final double topInset;
   final double bottomInset;
+
+  /// What is on screen, each time the camera settles: Explore's cards and
+  /// count follow it.
+  final ValueChanged<MapView>? onView;
 
   @override
   ConsumerState<_TileListingsMap> createState() => _TileListingsMapState();
@@ -206,8 +236,11 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
     }
   }
 
+  Timer? _viewTimer;
+
   @override
   void dispose() {
+    _viewTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -240,9 +273,8 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
     final c = context.colors;
     final pins = _pinned;
     final selected = pins.where((l) => l.id == widget.selected?.id).firstOrNull;
-    // The selected pin is drawn last, on top.
-    final others = pins.where((l) => l.id != selected?.id);
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
+    final marks = _layout(context, pins, scaler);
     return FlutterMap(
       mapController: _controller,
       options: MapOptions(
@@ -258,6 +290,13 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
         },
         onTap: (_, _) => widget.onSelect(null),
         onPositionChanged: (camera, _) {
+          // Reported once the map has been still for a moment, not per frame.
+          _viewTimer?.cancel();
+          _viewTimer = Timer(const Duration(milliseconds: 250), () {
+            if (!mounted) return;
+            final b = camera.visibleBounds;
+            widget.onView?.call(MapView(south: b.south, west: b.west, north: b.north, east: b.east));
+          });
           if ((camera.zoom - _zoom).abs() < 0.05) return;
           // Redraw after the frame: this can fire while the map lays out.
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -282,8 +321,12 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
         ),
         MarkerLayer(
           markers: [
-            for (final l in others) _priceMarker(context, l, selected: false, scaler: scaler),
-            if (selected != null) _priceMarker(context, selected, selected: true, scaler: scaler),
+            // Diamonds under prices under clusters; the chosen price on top.
+            for (final kind in const [PinKind.diamond, PinKind.price, PinKind.cluster])
+              for (final m in marks.where((m) => m.kind == kind && m.listing.id != selected?.id))
+                _mark(context, m, scaler: scaler),
+            for (final m in marks.where((m) => m.kind != PinKind.cluster && m.listing.id == selected?.id))
+              _mark(context, m, scaler: scaler),
           ],
         ),
         if (_here case final h?)
@@ -309,6 +352,95 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
   }
 
   Color _colour(Listing l) => MapPins.of(l);
+
+  List<PinMark> _marks = const [];
+  String _laidOutFor = '';
+  final _widths = <String, double>{};
+
+  /// The same layout as the Google map's (pin_layout.dart), redone when the
+  /// zoom settles on a new level, the listings change or another is chosen.
+  List<PinMark> _layout(BuildContext context, List<Listing> pins, TextScaler scaler) {
+    final signature = '${_zoom.toStringAsFixed(2)}|${widget.selected?.id}|${widget.lang}|${pins.map((l) => l.id).join(',')}';
+    if (signature == _laidOutFor) return _marks;
+    _laidOutFor = signature;
+    final style = context.text.labelMedium!.copyWith(fontWeight: FontWeight.w700, fontSize: 13);
+    double width(Listing l) {
+      final label = l.pinPrice(widget.lang);
+      return _widths[label] ??= () {
+        final painter = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        final w = math.max(painter.width.ceilToDouble() + 30, 44.0);
+        painter.dispose();
+        return w;
+      }();
+    }
+
+    return _marks = layoutPins(pins, zoom: _zoom, selectedId: widget.selected?.id, labelWidth: width);
+  }
+
+  Marker _mark(BuildContext context, PinMark m, {required TextScaler scaler}) {
+    switch (m.kind) {
+      case PinKind.price:
+        return _priceMarker(context, m.listing, selected: m.listing.id == widget.selected?.id, scaler: scaler);
+      case PinKind.diamond:
+        final l = m.listing;
+        return Marker(
+          key: ValueKey('d|${l.id}'),
+          point: LatLng(l.lat!, l.lng!),
+          width: 24,
+          height: 24,
+          child: Semantics(
+            button: true,
+            label: '${l.priceText(widget.lang)}, ${l.title(widget.lang)}',
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => widget.onSelect(l),
+              child: Center(child: DiamondPin(colour: _colour(l))),
+            ),
+          ),
+        );
+      case PinKind.cluster:
+        final count = m.members.length;
+        final d = math.min(30 + 8 * math.log(count) / math.ln10, 44.0) * scaler.scale(1).clamp(1.0, 1.2);
+        return Marker(
+          key: ValueKey('c|${m.id}'),
+          point: LatLng(m.lat, m.lng),
+          width: d + 8,
+          height: d + 8,
+          child: Semantics(
+            button: true,
+            label: context.l10n.mapCluster(count),
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _openCluster(m),
+              child: Center(child: ClusterPin(count: count, colour: MapPins.ofAll(m.members), size: d)),
+            ),
+          ),
+        );
+    }
+  }
+
+  void _openCluster(PinMark m) {
+    final points = [for (final l in m.members) LatLng(l.lat!, l.lng!)];
+    final b = LatLngBounds.fromPoints(points);
+    if (b.north - b.south < 0.002 && b.east - b.west < 0.002) {
+      _controller.move(LatLng(m.lat, m.lng), math.min(_controller.camera.zoom + 2, 18));
+      return;
+    }
+    _controller.fitCamera(
+      CameraFit.bounds(
+        bounds: b,
+        padding: EdgeInsets.fromLTRB(56, widget.topInset + 40, 56, widget.bottomInset + 40),
+        maxZoom: 17,
+      ),
+    );
+  }
 
   Marker _priceMarker(BuildContext context, Listing l, {required bool selected, required TextScaler scaler}) {
     // Short on the map: the currency is the same on every pin.
@@ -347,6 +479,74 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
             style: style,
             scaler: scaler,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A listing too crowded at this zoom to show its price: a small diamond in
+/// its deal's colour. It pops in where it appears.
+class DiamondPin extends StatelessWidget {
+  const DiamondPin({super.key, required this.colour, this.size = 12});
+  final Color colour;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.3, end: 1),
+      duration: Motion.of(context, Motion.normal),
+      curve: Curves.easeOutBack,
+      builder: (context, s, child) => Transform.scale(scale: s, child: child),
+      child: Transform.rotate(
+        angle: math.pi / 4,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: colour,
+            borderRadius: BorderRadius.circular(2),
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 3, offset: const Offset(0, 1.5)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Listings too close to tell apart at this zoom, as one numbered circle.
+class ClusterPin extends StatelessWidget {
+  const ClusterPin({super.key, required this.count, required this.colour, required this.size});
+  final int count;
+  final Color colour;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.5, end: 1),
+      duration: Motion.of(context, Motion.normal),
+      curve: Curves.easeOutBack,
+      builder: (context, s, child) => Transform.scale(scale: s, child: child),
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colour,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2.5),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 4, offset: const Offset(0, 2))],
+        ),
+        child: Text(
+          count > 999 ? '999+' : '$count',
+          maxLines: 1,
+          textDirection: TextDirection.ltr,
+          style: context.text.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -491,7 +691,7 @@ class _TileLocationPreview extends ConsumerWidget {
                   width: 40,
                   height: 40,
                   alignment: Alignment.topCenter,
-                  child: const Icon(Icons.location_on_rounded, size: 40, color: MapPins.sale),
+                  child: const Icon(Icons.location_on_rounded, size: 40, color: MapPins.place),
                 ),
               ],
             ),
@@ -587,7 +787,7 @@ class _TilePinPickerState extends ConsumerState<_TilePinPicker> {
                 width: 44,
                 height: 44,
                 alignment: Alignment.topCenter,
-                child: const Icon(Icons.location_on_rounded, size: 44, color: MapPins.sale),
+                child: const Icon(Icons.location_on_rounded, size: 44, color: MapPins.place),
               ),
             ],
           ),

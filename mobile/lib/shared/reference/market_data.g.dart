@@ -458,7 +458,7 @@ const List<Amenity> _amenities = [
   Amenity(id: 'balcony', en: 'Balcony', ar: 'شرفة'),
   Amenity(id: 'elevator', en: 'Elevator', ar: 'مصعد'),
   Amenity(id: 'furnished', en: 'Furnished', ar: 'مفروش'),
-  Amenity(id: 'security', en: '24/7 security', ar: 'حراسة ٢٤ ساعة'),
+  Amenity(id: 'security', en: '24/7 security', ar: 'حراسة على مدار 24 ساعة'),
   Amenity(id: 'heating', en: 'Central heating', ar: 'تدفئة مركزية'),
   Amenity(id: 'ac', en: 'Air conditioning', ar: 'تكييف'),
   Amenity(id: 'solar', en: 'Solar water heater', ar: 'سخان شمسي'),

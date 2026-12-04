@@ -90,9 +90,9 @@ class ListingsRepository {
 
   /// One page of the public marketplace, filtered and ordered by Postgres.
   /// Public rows matching [f], before ordering and paging.
-  PostgrestFilterBuilder<List<Map<String, dynamic>>> _matching(ListingFilters f) {
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> _matching(ListingFilters f, {String columns = '*'}) {
     final statuses = f.availableOnly ? ['active'] : ListingStatus.public.map((s) => s.name).toList();
-    var q = _deal(_db.from('properties').select().inFilter('status', statuses), f.deal);
+    var q = _deal(_db.from('properties').select(columns).inFilter('status', statuses), f.deal);
     if (f.cityId case final c?) {
       q = q.eq('city_id', c);
     } else if (f.governorateId case final g?) {
@@ -110,6 +110,13 @@ class ListingsRepository {
     if (f.minArea case final a?) q = q.gte('area_sqm', _clamp(a));
     if (f.maxArea case final a?) q = q.lte('area_sqm', _clamp(a));
     return _visible(q);
+  }
+
+  /// How many public listings match [f]: the filter sheet's "Show 37
+  /// results", counted by Postgres without sending the rows.
+  Future<int> count(ListingFilters f) async {
+    final res = await _matching(f, columns: 'id').limit(1).count(CountOption.exact);
+    return res.count;
   }
 
   /// Every row matching [f], in its sort order, for the map view: pins for
