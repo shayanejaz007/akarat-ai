@@ -1,0 +1,2 @@
+# Byte-exact: support.js holds their integrity hashes.
+assets/vendor/*.js -text
