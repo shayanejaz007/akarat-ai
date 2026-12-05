@@ -321,11 +321,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String mapCluster(int count) {
-    return 'عدد العقارات هنا: $count. اضغط للتكبير.';
-  }
-
-  @override
   String get mapNoLocation => 'ليس على الخريطة';
 
   @override

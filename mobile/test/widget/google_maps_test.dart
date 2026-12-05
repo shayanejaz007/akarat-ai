@@ -54,7 +54,7 @@ void main() {
         TestDeps(listings: FakeListingsRepository(rows: _rows)).overrides(googleMaps: true);
 
     testWidgets(
-      'Explore draws Google\'s map: close listings share a marker zoomed out, prices zoomed in, a tap selects one',
+      'Explore draws Google\'s map: a diamond for each listing zoomed out, prices zoomed in, a tap selects one',
       (tester) async {
         await pumpScreen(tester, const ExploreScreen(), overrides: await overrides());
         await tester.pump(const Duration(milliseconds: 300));
@@ -62,16 +62,23 @@ void main() {
         expect(find.byKey(const ValueKey('fake-google-map')), findsOneWidget);
         expect(find.text('© OpenStreetMap'), findsNothing, reason: "Google's map, not the key-free one");
 
-        // At the country view the two Amman listings are too close to tell
-        // apart: one marker counting both. The one without a location is not on
-        // the map.
+        // At the country view the two Amman listings are close together, but
+        // each keeps a diamond of its own: never a numbered group. The one
+        // without a location is not on the map.
         final ids = [_rows[0].id, _rows[1].id];
-        expect(google.markers.keys.map((m) => m.value).single, startsWith('c|'));
+        expect(google.markers.keys.map((m) => m.value), unorderedEquals(ids));
+        for (final id in ids) {
+          expect(google.markers[MarkerId(id)]!.anchor.dy, 0.5, reason: 'a diamond, centred on its place');
+          expect(google.markers[MarkerId(id)]!.zIndexInt, 1, reason: 'diamonds sit lowest');
+        }
         expect(google.circles, hasLength(1), reason: 'the approximate location is a shaded circle');
 
-        // Zoomed in, each is its own price pin.
+        // Zoomed in, each diamond turns into its price.
         google.zoomTo(15);
         await tester.pump();
+        await _drawPins(tester);
+        // The diamond morphs into the price over a moment.
+        await tester.pump(const Duration(milliseconds: 400));
         await _drawPins(tester);
         expect(google.markers.keys.map((m) => m.value), unorderedEquals(ids));
         expect(google.markers[MarkerId(_rows[0].id)]!.anchor.dy, greaterThan(0.8), reason: "a price pin's tip");

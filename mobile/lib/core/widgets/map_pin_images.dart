@@ -175,37 +175,6 @@ class MapPinImages {
     });
   }
 
-  /// A cluster: a circle in [colour] with how many listings it holds. Grows
-  /// a little with the count, so a dense area reads as dense.
-  Future<PinImage> cluster(int count, Color colour) {
-    final label = count > 999 ? '999+' : '$count';
-    final key = 'c|$label|${colour.toARGB32()}';
-    return _cache[key] ??= _draw(() {
-      final text = _text(label, Colors.white, 13);
-      final d = math.max(math.min(30 + 4 * math.log(count) / math.ln10 * 2, 44), text.width + 16) * textScale;
-      final box = d + 2 * _margin;
-      return (
-        Size.square(box),
-        (Canvas c) {
-          final centre = Offset(box / 2, box / 2);
-          c.drawCircle(
-            centre.translate(0, 2),
-            d / 2,
-            Paint()
-              ..color = Colors.black.withValues(alpha: 0.25)
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-          );
-          // A pale halo, then the white edge and the fill.
-          c.drawCircle(centre, d / 2, Paint()..color = Colors.white);
-          c.drawCircle(centre, d / 2 - 2.5, Paint()..color = colour);
-          text.paint(c, centre - Offset(text.width / 2, text.height / 2));
-          text.dispose();
-        },
-        const Offset(0.5, 0.5),
-      );
-    });
-  }
-
   /// The single location pin of a listing's own map and the pin picker.
   Future<PinImage> place(Color colour) {
     final key = 'l|${colour.toARGB32()}';

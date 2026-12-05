@@ -7,6 +7,7 @@
 import { readdir, readFile, writeFile, mkdir, stat, rm } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 // ── Read .env.local ourselves ───────────────────────────────────────────
 // Loading .env.local is a Next.js feature, not a Node one, and this script
@@ -100,15 +101,27 @@ if (existsSync(join('assets', 'favicon.ico'))) {
 // maps those URLs elsewhere. Serving them from our own origin removes a
 // third-party single point of failure from the critical path: an unpkg outage
 // otherwise leaves the page blank, because nothing renders until they land.
+//
+// The runtime is built for React 18.3.1's browser builds (support.js names
+// them, with their integrity hashes). React 19, which Next uses, no longer
+// ships browser builds, so the two files are kept in assets/vendor/, exactly
+// the ones those hashes describe: checked here, so a changed file fails the
+// build instead of the page.
 const VENDOR = [
-  ['node_modules/react/umd/react.production.min.js', 'react.production.min.js'],
-  ['node_modules/react-dom/umd/react-dom.production.min.js', 'react-dom.production.min.js'],
+  ['assets/vendor/react.production.min.js', 'react.production.min.js', 'REACT_SRI'],
+  ['assets/vendor/react-dom.production.min.js', 'react-dom.production.min.js', 'REACT_DOM_SRI'],
 ];
+const runtime = await readFile('support.js', 'utf8');
+for (const [src, , name] of VENDOR) {
+  const want = new RegExp(`${name} = "(sha384-[^"]+)"`).exec(runtime)?.[1];
+  const have = existsSync(src) ? `sha384-${createHash('sha384').update(await readFile(src)).digest('base64')}` : null;
+  if (!want || have !== want) throw new Error(`sync-public: ${src} does not match ${name} in support.js`);
+}
 await mkdir(join('public', 'vendor'), { recursive: true });
 let vendored = 0;
 for (const [src, name] of VENDOR) {
   if (!existsSync(src)) {
-    console.warn(`sync-public: ${src} missing — run npm install; falling back to the CDN`);
+    console.warn(`sync-public: ${src} missing; falling back to the CDN`);
     continue;
   }
   await copyFile(src, join('public', 'vendor', name));

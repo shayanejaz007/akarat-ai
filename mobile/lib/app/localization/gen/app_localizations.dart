@@ -656,12 +656,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{None on the map} =1{1 on the map} other{{count} on the map}}'**
   String mapCount(num count);
 
-  /// No description provided for @mapCluster.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} properties here. Tap to zoom in.'**
-  String mapCluster(int count);
-
   /// No description provided for @mapNoLocation.
   ///
   /// In en, this message translates to:

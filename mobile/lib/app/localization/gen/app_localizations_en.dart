@@ -323,11 +323,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mapCluster(int count) {
-    return '$count properties here. Tap to zoom in.';
-  }
-
-  @override
   String get mapNoLocation => 'Not on the map';
 
   @override

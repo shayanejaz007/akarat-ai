@@ -3793,8 +3793,7 @@ const EX_PIN = {
   daily: { bg: '#007A3D', fg: '#FFFFFF' },
   closed: { bg: '#8C8A82', fg: '#FFFFFF' },
   hover: { bg: '#17170F', fg: '#FFFFFF' },
-  selected: { bg: '#17170F', fg: '#FFFFFF' },
-  mixed: { bg: '#2A2A2C', fg: '#FFFFFF' }
+  selected: { bg: '#17170F', fg: '#FFFFFF' }
 };
 // 250K, 1.2M, 450: what fits on a pin. The list carries the full price.
 // How many photos and videos one listing may carry, on the website and in
@@ -3817,8 +3816,7 @@ const exShort = n => {
   if (v >= 1e3) return `${(v / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
   return String(Math.round(v));
 };
-// A price pin, or a numbered circle for a group, as SVG: drawn the same by
-// both map engines.
+// A price pin as SVG: drawn the same by both map engines.
 function exPinSvg(label, kind, big) {
   const c = EX_PIN[kind] || EX_PIN.sale;
   const fs = big ? 13.5 : 12.5;
@@ -3838,80 +3836,17 @@ function exDiamondSvg(kind) {
     + `<path d="M11 2.5 L19.5 11 L11 19.5 L2.5 11 Z" fill="${c.bg}" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/></svg>`;
   return { svg, w: s, h: s, ax: s / 2, ay: s / 2 };
 }
-// The full width of a cluster's circle for this many listings, its white
-// edge included.
-function exClusterSize(count) {
-  const label = count > 999 ? '999+' : String(count);
-  return Math.max(Math.min(30 + 8 * Math.log10(count), 44), label.length * 8 + 14) + 4;
-}
-// Listings too close to tell apart: a numbered circle.
-function exClusterSvg(count, kind) {
-  const c = EX_PIN[kind] || EX_PIN.mixed;
-  const label = count > 999 ? '999+' : String(count);
-  const s = exClusterSize(count);
-  const d = s - 4;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">`
-    + `<circle cx="${s / 2}" cy="${s / 2}" r="${d / 2}" fill="${c.bg}" stroke="#FFFFFF" stroke-width="2.5"/>`
-    + `<text x="${s / 2}" y="${s / 2 + 4.5}" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="13" font-weight="600" fill="${c.fg}">${label}</text></svg>`;
-  return { svg, w: s, h: s, ax: s / 2, ay: s / 2 };
-}
 /* The map's layout at one zoom, the same rules as the apps
-   (mobile/lib/core/widgets/pin_layout.dart): listings that would overlap
-   share a numbered circle; zoomed out the rest are diamonds; from city zoom
-   each turns into its price wherever its label has room. The chosen listing
-   always shows its price and is never grouped. Linear, with spatial hashes,
-   so it can run on every zoom even with thousands of listings. */
+   (mobile/lib/core/widgets/pin_layout.dart): every listing keeps a marker of
+   its own, never merged into a count. Zoomed out each is a diamond in its
+   deal's colour; from city zoom each turns into its price wherever its label
+   has room, and stays a diamond where it has not. The chosen listing always
+   shows its price, on top. Linear, with a spatial hash, so it can run on
+   every zoom even with thousands of listings. */
 const EX_PRICE_ZOOM = 11;
-const EX_CLUSTER_UNTIL = 16;
 function exLayout(pts, px, zoom, selId, widthOf) {
-  const R = 22, GAP = 4, H = 37, CELL = 64;
-  const P = pts.map(p => px(p.lat, p.lng));
+  const GAP = 4, H = 37, CELL = 64;
   const key = (cx, cy) => cx * 1000003 + cy;
-  const cells = new Map(), groups = new Map(), leaders = [];
-  pts.forEach((p, i) => {
-    if (!P[i]) return;
-    if (p.row.id === selId || zoom >= EX_CLUSTER_UNTIL) { leaders.push(i); groups.set(i, [i]); return; }
-    const cx = Math.floor(P[i].x / R), cy = Math.floor(P[i].y / R);
-    let joined = -1;
-    for (let dx = -1; dx <= 1 && joined < 0; dx++) for (let dy = -1; dy <= 1 && joined < 0; dy++) {
-      for (const j of cells.get(key(cx + dx, cy + dy)) || []) {
-        if ((P[j].x - P[i].x) ** 2 + (P[j].y - P[i].y) ** 2 < R * R) { joined = j; break; }
-      }
-    }
-    if (joined >= 0) groups.get(joined).push(i);
-    else { leaders.push(i); groups.set(i, [i]); const k = key(cx, cy); cells.set(k, (cells.get(k) || []).concat(i)); }
-  });
-  // Circles that would still touch merge (a cluster is wider than a diamond
-  // and sits at its members' centre), until nothing touches; the chosen
-  // listing never joins one. Same rule as the apps.
-  if (zoom < EX_CLUSTER_UNTIL) {
-    const sizeOf = g => (g.m.length > 1 ? exClusterSize(g.m.length) : 22);
-    const centre = g => { g.x = g.m.reduce((n, j) => n + P[j].x, 0) / g.m.length; g.y = g.m.reduce((n, j) => n + P[j].y, 0) / g.m.length; return g; };
-    let gs = leaders.map(i => centre({ m: groups.get(i).slice(), fixed: pts[i].row.id === selId }));
-    for (let round = 0; round < 8; round++) {
-      let merged = false;
-      const kept = [], near = new Map();
-      for (const g of gs) {
-        let into = null;
-        if (!g.fixed) {
-          const cx = Math.floor(g.x / 64), cy = Math.floor(g.y / 64);
-          for (let dx = -1; dx <= 1 && !into; dx++) for (let dy = -1; dy <= 1 && !into; dy++) {
-            for (const h of near.get(key(cx + dx, cy + dy)) || []) {
-              const room = (sizeOf(g) + sizeOf(h)) / 2 + GAP;
-              if (!h.fixed && (h.x - g.x) ** 2 + (h.y - g.y) ** 2 < room * room) { into = h; break; }
-            }
-          }
-        }
-        if (into) { into.m.push(...g.m); centre(into); merged = true; }
-        else { kept.push(g); const k = key(Math.floor(g.x / 64), Math.floor(g.y / 64)); near.set(k, (near.get(k) || []).concat([g])); }
-      }
-      gs = kept;
-      if (!merged) break;
-    }
-    leaders.length = 0;
-    groups.clear();
-    for (const g of gs) { leaders.push(g.m[0]); groups.set(g.m[0], g.m); }
-  }
   const placed = new Map();
   const each = (r, fn) => {
     for (let cx = Math.floor(r.l / CELL); cx <= Math.floor(r.r / CELL); cx++)
@@ -3921,28 +3856,22 @@ function exLayout(pts, px, zoom, selId, widthOf) {
   const hits = (a, b) => a.l < b.r + GAP && b.l < a.r + GAP && a.t < b.b + GAP && b.t < a.b + GAP;
   const free = r => each(r, k => !(placed.get(k) || []).some(o => hits(o, r)));
   const put = r => each(r, k => { placed.set(k, (placed.get(k) || []).concat([r])); });
+  // The chosen listing claims its room first; the rest keep their order, so
+  // the layout is stable from one redraw to the next.
+  const order = pts.map((p, i) => i).sort((a, b) => (pts[b].row.id === selId) - (pts[a].row.id === selId));
   const out = [];
-  for (const i of leaders) {
-    const g = groups.get(i);
-    if (g.length < 2) continue;
-    const lat = g.reduce((n, j) => n + pts[j].lat, 0) / g.length;
-    const lng = g.reduce((n, j) => n + pts[j].lng, 0) / g.length;
-    const c = px(lat, lng) || P[i];
-    const half = exClusterSize(g.length) / 2;
-    put({ l: c.x - half, t: c.y - half, r: c.x + half, b: c.y + half });
-    out.push({ kind: 'cluster', members: g.map(j => pts[j]), lat, lng });
-  }
-  const singles = leaders.filter(i => groups.get(i).length === 1)
-    .sort((a, b) => (pts[b].row.id === selId) - (pts[a].row.id === selId));
-  for (const i of singles) {
-    const chosen = pts[i].row.id === selId;
+  for (const i of order) {
+    const p = pts[i];
+    const at = px(p.lat, p.lng);
+    if (!at) continue;
+    const chosen = p.row.id === selId;
     let kind = 'diamond';
     if (chosen || zoom >= EX_PRICE_ZOOM) {
-      const w = widthOf(pts[i]);
-      const r = { l: P[i].x - w / 2, t: P[i].y - H, r: P[i].x + w / 2, b: P[i].y };
+      const w = widthOf(p);
+      const r = { l: at.x - w / 2, t: at.y - H, r: at.x + w / 2, b: at.y };
       if (chosen || free(r)) { put(r); kind = 'price'; }
     }
-    out.push({ kind, members: [pts[i]], lat: pts[i].lat, lng: pts[i].lng });
+    out.push({ kind, members: [p], lat: p.lat, lng: p.lng });
   }
   return out;
 }
@@ -10302,8 +10231,8 @@ class Component extends DCLogic {
     }).catch(() => { if (!this.state.exMapError) this.setState({ exMapError: 'map' }); });
   }
 
-  // Markers for what is shown, laid out for this zoom (exLayout): diamonds,
-  // prices where they fit, numbered circles where listings crowd.
+  // Markers for what is shown, laid out for this zoom (exLayout): a diamond
+  // for every listing, its price instead where it fits.
   exDraw(fit) {
     const x = this._ex;
     if (!x) return;
@@ -10321,17 +10250,8 @@ class Component extends DCLogic {
     if (!x.pixel(31, 36)) return;
     const marks = exLayout(pts, (lat, lng) => x.pixel(lat, lng), x.zoom(), sel,
       p => exPinSvg(labelOf(p), 'sale', p.row.id === sel).w);
-    const order = { diamond: 1, price: 2, cluster: 3 };
+    const order = { diamond: 1, price: 2 };
     for (const m of marks.sort((a, b) => order[a.kind] - order[b.kind])) {
-      if (m.kind === 'cluster') {
-        const kinds = new Set(m.members.map(kindOf));
-        const art = exClusterSvg(m.members.length, kinds.size === 1 ? [...kinds][0] : 'mixed');
-        const n = m.members.length;
-        x.pin({ lat: m.lat, lng: m.lng }, art, 3,
-          ar ? `عدد العقارات هنا: ${n}. اضغط للتكبير.` : `${n} properties here. Click to zoom in.`,
-          () => x.zoomTo(m.members.map(p => ({ lat: p.lat, lng: p.lng }))));
-        continue;
-      }
       const p = m.members[0];
       const state = p.row.id === sel ? 'selected' : p.row.id === hover ? 'hover' : kindOf(p);
       const art = m.kind === 'price' ? exPinSvg(labelOf(p), state, state === 'selected') : exDiamondSvg(state);

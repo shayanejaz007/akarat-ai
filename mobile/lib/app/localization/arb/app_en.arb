@@ -118,14 +118,6 @@
       }
     }
   },
-  "mapCluster": "{count} properties here. Tap to zoom in.",
-  "@mapCluster": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "mapNoLocation": "Not on the map",
   "a11yVoice": "Search by voice",
   "voiceListening": "Listening…",

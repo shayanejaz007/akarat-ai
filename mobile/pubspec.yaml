@@ -2,7 +2,7 @@ name: akarat
 description: "Akarat.ai — property search across Jordan. Native client for the same Supabase project and Vercel API the website uses."
 publish_to: 'none'
 
-version: 1.0.6+7
+version: 1.0.7+8
 
 environment:
   sdk: ^3.13.5

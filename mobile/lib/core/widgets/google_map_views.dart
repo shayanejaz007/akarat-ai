@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/localization/l10n.dart';
 import '../../app/theme/tokens.dart';
 import '../../shared/models/listing.dart';
 import '../utils/geo.dart';
@@ -18,7 +17,7 @@ import 'maps.dart' show MapPins, mapTilesProvider, spreadPins;
 import 'pin_layout.dart';
 
 /// The maps drawn by Google's native SDK, used when a Maps key is built in
-/// (see [GoogleMapsSetup]): the same pins, clusters and behaviour as the
+/// (see [GoogleMapsSetup]): the same pins and behaviour as the
 /// key-free maps in maps.dart, plus satellite imagery. Map loads in the
 /// mobile SDKs are free.
 
@@ -215,7 +214,7 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with Sing
   String _laidOutFor = '';
 
   /// What each marker was last drawn as: a marker that changes (a diamond
-  /// becoming its price, a cluster parting) fades in rather than jumping.
+  /// becoming its price) fades in rather than jumping.
   Map<String, PinKind> _drawnKinds = const {};
   Set<String> _fresh = const {};
 
@@ -357,39 +356,18 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with Sing
     _appear.forward(from: 0);
   }
 
-  /// A cluster opens: the camera frames its listings, or steps in two zoom
-  /// levels when they sit almost on one spot.
-  void _openCluster(PinMark m) {
-    final b = _bounds(m.members);
-    final tiny =
-        b.northeast.latitude - b.southwest.latitude < 0.002 && b.northeast.longitude - b.southwest.longitude < 0.002;
-    _move(
-      _map,
-      tiny
-          ? CameraUpdate.newLatLngZoom(LatLng(m.lat, m.lng), math.min(_zoom + 2, 19))
-          : CameraUpdate.newLatLngBounds(b, 72),
-      animate: true,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final layer = ref.watch(mapLayerProvider);
     final images = _images!;
     final pins = _pinned;
     final marks = _layout(pins, images);
-    final l10n = context.l10n;
     final fade = _startWhenReady ? 0.0 : (_appear.isAnimating ? Curves.easeOut.transform(_appear.value) : 1.0);
     final moving = _startWhenReady || _appear.isAnimating;
 
     final wanted = <String, Future<PinImage> Function()>{};
     String keyFor(PinMark m, {required bool chosen}) {
       switch (m.kind) {
-        case PinKind.cluster:
-          final colour = MapPins.ofAll(m.members);
-          final key = 'c|${m.members.length}|${colour.toARGB32()}';
-          wanted[key] = () => images.cluster(m.members.length, colour);
-          return key;
         case PinKind.diamond:
           final colour = _colour(m.listing);
           final key = 'd|${colour.toARGB32()}';
@@ -438,13 +416,12 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with Sing
     }
 
     Marker? marker(PinMark m) {
-      final chosen = m.kind != PinKind.cluster && m.listing.id == widget.selected?.id;
+      final chosen = m.listing.id == widget.selected?.id;
       final settled = _icons[keyFor(m, chosen: chosen)];
       final between = morphing(m);
       final img = between ?? settled ?? _shown[m.id];
       if (img == null) return null;
       _shown[m.id] = img;
-      final cluster = m.kind == PinKind.cluster;
       return Marker(
         markerId: MarkerId(m.id),
         position: LatLng(m.lat, m.lng),
@@ -452,15 +429,13 @@ class _GoogleListingsMapState extends ConsumerState<GoogleListingsMap> with Sing
         anchor: img.anchor,
         alpha: between != null || !_fresh.contains(m.id) ? 1 : 0.2 + 0.8 * fade,
         consumeTapEvents: true,
-        // Prices above diamonds, clusters above both, the chosen one on top.
-        zIndexInt: chosen ? 4 : (cluster ? 3 : (m.kind == PinKind.price ? 2 : 1)),
+        // Prices above diamonds, the chosen one on top.
+        zIndexInt: chosen ? 4 : (m.kind == PinKind.price ? 2 : 1),
         // Read out by screen readers; never shown, as taps are taken here.
         infoWindow: InfoWindow(
-          title: cluster
-              ? l10n.mapCluster(m.members.length)
-              : '${m.listing.priceText(widget.lang)}, ${m.listing.title(widget.lang)}',
+          title: '${m.listing.priceText(widget.lang)}, ${m.listing.title(widget.lang)}',
         ),
-        onTap: () => cluster ? _openCluster(m) : widget.onSelect(m.listing),
+        onTap: () => widget.onSelect(m.listing),
       );
     }
 

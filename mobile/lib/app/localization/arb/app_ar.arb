@@ -94,7 +94,6 @@
   "guideListing": "عرض عقار",
   "mapAll": "الكل",
   "mapCount": "{count, plural, =0{لا شيء على الخريطة} =1{عقار واحد على الخريطة} =2{عقاران على الخريطة} few{{count} عقارات على الخريطة} many{{count} عقاراً على الخريطة} other{{count} عقار على الخريطة}}",
-  "mapCluster": "عدد العقارات هنا: {count}. اضغط للتكبير.",
   "mapNoLocation": "ليس على الخريطة",
   "a11yVoice": "البحث بالصوت",
   "voiceListening": "أستمع إليك…",

@@ -7,7 +7,6 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../app/localization/l10n.dart';
 import '../../app/theme/tokens.dart';
 import '../../shared/models/listing.dart';
 import '../config/env.dart';
@@ -44,28 +43,16 @@ class MapPins {
   static const dailyText = Colors.white;
   static const closed = Color(0xFF8E9893);
 
-  /// A cluster of listings of more than one kind.
-  static const mixed = Color(0xFF2A2A2C);
-
   /// The single location pin of a listing's own map and the pin picker,
   /// which stands for a place, not a deal.
   static const place = Color(0xFF2A2A2C);
 
   static Color of(Listing l) => l.isClosed ? closed : (l.isDaily ? daily : (l.isRent ? rent : sale));
   static Color textOf(Listing l) => Colors.white;
-
-  /// One colour for a cluster: its listings' own when they are all alike.
-  static Color ofAll(Iterable<Listing> ls) {
-    final colours = ls.map(of).toSet();
-    return colours.length == 1 ? colours.first : mixed;
-  }
 }
 
 const _jordan = LatLng(31.25, 36.2);
 
-/// Pins closer than a pin's width on screen at [zoom], grouped. Greedy, in
-/// screen pixels (256-pixel tiles, as both map engines use): cheap enough to
-/// redo whenever the zoom settles.
 /// Listings on the very same spot (a building, or an area's centre) set
 /// around it, 30 m apart a ring at a time, so that zooming in always parts
 /// them and each keeps a pin of its own. Only where they are drawn moves.
@@ -88,9 +75,9 @@ List<Listing> spreadPins(List<Listing> pins) {
   ];
 }
 
-/// Zoomed out, listings are small diamonds in their deal's colour, and those
-/// too close to tell apart merge into a numbered circle. Zooming in, each
-/// diamond turns into its price wherever the label has room (pin_layout.dart).
+/// Zoomed out, every listing is a small diamond in its deal's colour.
+/// Zooming in, each diamond turns into its price wherever the label has room
+/// (pin_layout.dart).
 
 Widget _tiles(BuildContext context, WidgetRef ref) {
   if (!ref.watch(mapTilesProvider)) return const SizedBox.shrink();
@@ -326,11 +313,11 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
         ),
         MarkerLayer(
           markers: [
-            // Diamonds under prices under clusters; the chosen price on top.
-            for (final kind in const [PinKind.diamond, PinKind.price, PinKind.cluster])
+            // Diamonds under prices; the chosen price on top.
+            for (final kind in const [PinKind.diamond, PinKind.price])
               for (final m in marks.where((m) => m.kind == kind && m.listing.id != selected?.id))
                 _mark(context, m, scaler: scaler),
-            for (final m in marks.where((m) => m.kind != PinKind.cluster && m.listing.id == selected?.id))
+            for (final m in marks.where((m) => m.listing.id == selected?.id))
               _mark(context, m, scaler: scaler),
           ],
         ),
@@ -410,44 +397,7 @@ class _TileListingsMapState extends ConsumerState<_TileListingsMap> {
             ),
           ),
         );
-      case PinKind.cluster:
-        final count = m.members.length;
-        final d = math.min(30 + 8 * math.log(count) / math.ln10, 44.0) * scaler.scale(1).clamp(1.0, 1.2);
-        return Marker(
-          key: ValueKey('c|${m.id}'),
-          point: LatLng(m.lat, m.lng),
-          width: d + 8,
-          height: d + 8,
-          child: Semantics(
-            button: true,
-            label: context.l10n.mapCluster(count),
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _openCluster(m),
-              child: Center(
-                child: ClusterPin(count: count, colour: MapPins.ofAll(m.members), size: d),
-              ),
-            ),
-          ),
-        );
     }
-  }
-
-  void _openCluster(PinMark m) {
-    final points = [for (final l in m.members) LatLng(l.lat!, l.lng!)];
-    final b = LatLngBounds.fromPoints(points);
-    if (b.north - b.south < 0.002 && b.east - b.west < 0.002) {
-      _controller.move(LatLng(m.lat, m.lng), math.min(_controller.camera.zoom + 2, 18));
-      return;
-    }
-    _controller.fitCamera(
-      CameraFit.bounds(
-        bounds: b,
-        padding: EdgeInsets.fromLTRB(56, widget.topInset + 40, 56, widget.bottomInset + 40),
-        maxZoom: 17,
-      ),
-    );
   }
 
   Marker _priceMarker(BuildContext context, Listing l, {required bool selected, required TextScaler scaler}) {
@@ -520,43 +470,6 @@ class DiamondPin extends StatelessWidget {
               BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 3, offset: const Offset(0, 1.5)),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Listings too close to tell apart at this zoom, as one numbered circle.
-class ClusterPin extends StatelessWidget {
-  const ClusterPin({super.key, required this.count, required this.colour, required this.size});
-  final int count;
-  final Color colour;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.5, end: 1),
-      duration: Motion.of(context, Motion.normal),
-      curve: Curves.easeOutBack,
-      builder: (context, s, child) => Transform.scale(scale: s, child: child),
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: colour,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2.5),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 4, offset: const Offset(0, 2)),
-          ],
-        ),
-        child: Text(
-          count > 999 ? '999+' : '$count',
-          maxLines: 1,
-          textDirection: TextDirection.ltr,
-          style: context.text.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
         ),
       ),
     );
