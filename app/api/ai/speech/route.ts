@@ -1,11 +1,15 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { callerIp, resolveCaller } from "@/lib/caller";
 import { allow } from "@/lib/rate-limit";
-import { speechProviders, synthesize } from "@/lib/speech";
+import { speechProviders, synthesize, warmSpeech } from "@/lib/speech";
 
 /**
  * POST /api/ai/speech   { text: string, lang: "ar" | "en" }  →  audio/mpeg
  * GET  /api/ai/speech   →  { available: boolean }
+ *
+ * Clients ask GET when a voice conversation opens, so it also warms the
+ * voice there and then, after answering (warmSpeech, at most every few
+ * minutes): the first answer then starts without a cold voice's wait.
  *
  * The advisor's voice. Phones and browsers ship text-to-speech voices that
  * sound robotic, Arabic ones most of all, so a voice conversation with the
@@ -40,7 +44,9 @@ const json = (status: number, body: unknown) =>
   });
 
 export function GET() {
-  return json(200, { available: speechProviders().length > 0 });
+  const available = speechProviders().length > 0;
+  if (available) after(() => warmSpeech().then(() => {}));
+  return json(200, { available });
 }
 
 export async function POST(request: NextRequest) {

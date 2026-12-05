@@ -77,6 +77,8 @@ void main() {
       await step(tester);
       expect(find.text('Listening…'), findsOneWidget);
       expect(speech.listenedIn, ['en_US']);
+      // The voice was got ready as the conversation opened, before any reply.
+      expect(speaker.prepared, 1);
 
       speech.say('find me a villa in Dabouq', done: true);
       await step(tester);

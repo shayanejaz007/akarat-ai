@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 
 let available = true;
 let failPosts = false;
+let gets = 0;
 const posts: { text: string; lang: string }[] = [];
 const played: string[] = [];
 
@@ -35,7 +36,7 @@ let blobs = 0;
 (URL as any).revokeObjectURL = () => {};
 (globalThis as any).fetch = async (url: string, init?: { method?: string; body?: string }) => {
   assert.equal(url, "/api/ai/speech");
-  if (!init?.method) return new Response(JSON.stringify({ available }), { status: 200 });
+  if (!init?.method) { gets++; return new Response(JSON.stringify({ available }), { status: 200 }); }
   if (failPosts) return new Response("{}", { status: 502 });
   posts.push(JSON.parse(init.body!));
   return new Response(new Blob(["mp3"]), { status: 200 });
@@ -81,6 +82,21 @@ test("English replies ask for the English voice", async () => {
 test("with no neural voice and no browser voice, it says so instead of hanging", async () => {
   available = false;
   const s = createSpeaker();
+  assert.equal(await said(s, reply), "no-voice");
+  assert.equal(posts.length, 0);
+});
+
+test("each later conversation asks again, which warms the voice and picks up a change", async () => {
+  const s = createSpeaker();
+  const before = gets;
+  s!.prime();
+  await wait(5);
+  assert.equal(gets, before, "the first conversation uses the question asked at creation");
+  // The voice ran out between conversations: the next one knows.
+  available = false;
+  s!.prime();
+  await wait(5);
+  assert.equal(gets, before + 1);
   assert.equal(await said(s, reply), "no-voice");
   assert.equal(posts.length, 0);
 });

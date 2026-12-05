@@ -68,6 +68,8 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
     super.initState();
     _speech = ref.read(speechServiceProvider);
     _speaker = ref.read(speakerProvider);
+    // The voice gets ready while the reader speaks and the advisor thinks.
+    unawaited(_speaker.prepare());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_listen());
     });

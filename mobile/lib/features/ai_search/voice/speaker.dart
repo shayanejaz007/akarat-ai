@@ -30,6 +30,10 @@ abstract class Speaker {
   /// Completes when the text has been read, or could not be.
   Future<SpeakResult> speak(String text, {required String lang});
 
+  /// Called when a voice conversation opens, before anything is read: a
+  /// voice that needs getting ready does it then. Never throws.
+  Future<void> prepare();
+
   Future<void> stop();
 }
 
@@ -85,8 +89,14 @@ class NeuralSpeaker implements Speaker {
   bool _sessionReady = false;
   int _run = 0;
 
+  Future<bool>? _asking;
+
   Future<bool> _isAvailable() async {
     if (_available case final known?) return known;
+    return _asking ??= _ask().whenComplete(() => _asking = null);
+  }
+
+  Future<bool> _ask() async {
     try {
       final res = await _dio.get<Object?>(
         '/api/ai/speech',
@@ -98,6 +108,15 @@ class NeuralSpeaker implements Speaker {
       // Unreachable now: the phone's voice this time, and ask again next.
       return false;
     }
+  }
+
+  /// Asks the website again whether it has a voice, as each conversation
+  /// opens: the answer may have changed since, and asking is what has the
+  /// website warm its voice, so the first reply starts without a wait.
+  @override
+  Future<void> prepare() async {
+    _available = null;
+    await _isAvailable();
   }
 
   Future<File> _fetch(String text, String lang, int run, int i) async {
@@ -240,6 +259,10 @@ class DeviceSpeaker implements Speaker {
   final _tts = FlutterTts();
   bool _ready = false;
   int _run = 0;
+
+  /// Nothing to get ready ahead: the phone's voices are on the phone.
+  @override
+  Future<void> prepare() async {}
 
   Future<void> _prepare() async {
     if (_ready) return;

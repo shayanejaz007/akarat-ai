@@ -528,6 +528,10 @@ class FakeSpeaker implements Speaker {
   /// while the answer is being read).
   Completer<void>? hold;
   int stops = 0;
+  int prepared = 0;
+
+  @override
+  Future<void> prepare() async => prepared++;
 
   bool _reading = false;
 

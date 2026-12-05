@@ -2,12 +2,15 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { ElevenLabsError } from "@elevenlabs/elevenlabs-js";
 import {
+  ELEVENLABS_ARABIC_VOICE,
   ELEVENLABS_DEFAULT_MODEL,
   ELEVENLABS_DEFAULT_VOICE,
   ELEVENLABS_REST_MS,
   resetSpeech,
   speechProviders,
   synthesize,
+  WARM_EVERY_MS,
+  warmSpeech,
   type ElevenLabsTts,
 } from "../../lib/speech.ts";
 
@@ -48,10 +51,12 @@ beforeEach(() => {
 });
 test.after(() => { console.warn = quiet; });
 
-test("the key alone is enough: Sarah reads, with the newest model and the language", async () => {
+test("the key alone is enough: Lina reads Arabic, Sarah English, with the newest model and the language", async () => {
   const out = await synthesize("أهلاً", "ar", undefined, deps({ ELEVENLABS_API_KEY: "k" }));
+  await synthesize("Hello", "en", undefined, deps({ ELEVENLABS_API_KEY: "k" }));
   assert.equal(out?.provider, "elevenlabs");
-  assert.equal(calls[0].voiceId, ELEVENLABS_DEFAULT_VOICE);
+  assert.deepEqual(calls.map(c => c.voiceId), [ELEVENLABS_ARABIC_VOICE, ELEVENLABS_DEFAULT_VOICE]);
+  assert.equal(calls[1].request.languageCode, "en");
   assert.equal(calls[0].request.modelId, ELEVENLABS_DEFAULT_MODEL);
   assert.equal(calls[0].request.languageCode, "ar");
   // Eleven v4 refuses style and speaker boost.
@@ -67,14 +72,35 @@ test("a chosen voice, an English one, and an older model's settings", async () =
   assert.equal((calls[0].request.voiceSettings as { style?: number }).style, 0.3);
 });
 
-test("a library voice on the free plan falls back to the built-in one", async () => {
+test("a library voice on a plan that no longer allows it falls back to the built-in one", async () => {
   answer = ({ voiceId }) => {
-    if (voiceId === "jordan") throw refusal(402, { code: "paid_plan_required", status: "payment_required" });
+    if (voiceId !== ELEVENLABS_DEFAULT_VOICE) throw refusal(402, { code: "paid_plan_required", status: "payment_required" });
     return audio();
   };
-  const out = await synthesize("أهلاً", "ar", undefined, deps({ ELEVENLABS_API_KEY: "k", ELEVENLABS_VOICE_ID: "jordan" }));
+  const out = await synthesize("أهلاً", "ar", undefined, deps({ ELEVENLABS_API_KEY: "k" }));
   assert.equal(out?.provider, "elevenlabs");
-  assert.deepEqual(calls.map(c => c.voiceId), ["jordan", ELEVENLABS_DEFAULT_VOICE]);
+  assert.deepEqual(calls.map(c => c.voiceId), [ELEVENLABS_ARABIC_VOICE, ELEVENLABS_DEFAULT_VOICE]);
+});
+
+test("warming says a word with each library voice, at most every few minutes", async () => {
+  const env = { ELEVENLABS_API_KEY: "k" };
+  assert.equal(await warmSpeech(deps(env)), 1);
+  // Only Lina: Sarah, built in, is always ready.
+  assert.deepEqual(calls.map(c => [c.voiceId, c.request.text]), [[ELEVENLABS_ARABIC_VOICE, "أهلاً"]]);
+  assert.equal(await warmSpeech(deps(env)), 0, "asked again at once: not again");
+  clock += WARM_EVERY_MS;
+  assert.equal(await warmSpeech(deps(env)), 1);
+  // Two chosen library voices are both warmed.
+  resetSpeech();
+  calls = [];
+  await warmSpeech(deps({ ELEVENLABS_API_KEY: "k", ELEVENLABS_VOICE_ID: "jordan", ELEVENLABS_VOICE_ID_EN: "english" }));
+  assert.deepEqual(calls.map(c => c.voiceId).sort(), ["english", "jordan"]);
+});
+
+test("warming never throws, and does nothing without ElevenLabs", async () => {
+  answer = () => { throw refusal(500, {}); };
+  assert.equal(await warmSpeech(deps({ ELEVENLABS_API_KEY: "k" })), 0);
+  assert.equal(await warmSpeech(deps({ AZURE_SPEECH_KEY: "a", AZURE_SPEECH_REGION: "westeurope" })), 0);
 });
 
 test("out of characters: no voice for a while, then ElevenLabs is asked again", async () => {
