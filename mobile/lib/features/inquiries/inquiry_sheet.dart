@@ -13,6 +13,7 @@ import 'inquiries_providers.dart';
 /// Opens the inquiry form for [listing]. Resolves true when one was sent.
 Future<bool> showInquirySheet(BuildContext context, Listing listing) async {
   final sent = await showModalBottomSheet<bool>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

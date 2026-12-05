@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/env.dart';
 import '../../core/networking/api_client.dart';
+import '../../features/assistant/ai_consent.dart';
 
+/// Only once the reader has agreed to the AI features: translation sends the
+/// listing's text to Claude.
 final translationRepositoryProvider = Provider<TranslationRepository>(
-  (ref) => TranslationRepository(ref.watch(apiClientProvider)),
+  (ref) => TranslationRepository(ref.watch(apiClientProvider), allowed: () => ref.read(aiConsentProvider)),
 );
 
 /// English ⇄ Arabic for a listing's title and description, through the
@@ -16,8 +19,9 @@ final translationRepositoryProvider = Provider<TranslationRepository>(
 /// configured, or a slow network all return null, and the form carries on
 /// exactly as it did before translation existed.
 class TranslationRepository {
-  TranslationRepository(this._api);
+  TranslationRepository(this._api, {bool Function()? allowed}) : _allowed = allowed ?? (() => true);
   final Dio _api;
+  final bool Function() _allowed;
 
   Future<({String title, String description})?> translate({
     required String from,
@@ -25,6 +29,9 @@ class TranslationRepository {
     String description = '',
   }) async {
     if (title.trim().isEmpty && description.trim().isEmpty) return null;
+    // Without the reader's agreement nothing goes to the model: the form
+    // carries on as it does when translation is unavailable.
+    if (!_allowed()) return null;
     try {
       final res = await _api.postUri<Map<String, dynamic>>(
         Env.translateEndpoint,

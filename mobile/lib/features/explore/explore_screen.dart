@@ -169,6 +169,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final l = context.l10n;
     final current = ref.read(exploreFiltersProvider);
     final picked = await showModalBottomSheet<ListingSort>(
+      useRootNavigator: true,
       context: context,
       builder: (context) => SafeArea(
         child: Column(

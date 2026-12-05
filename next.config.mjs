@@ -46,7 +46,8 @@ const nextConfig = {
       { source: '/Akarat.dc.html', destination: '/', permanent: true },
       { source: '/privacy', destination: '/en/privacy', permanent: false },
       { source: '/terms', destination: '/en/terms', permanent: false },
-      { source: '/data-deletion', destination: '/en/data-deletion', permanent: false }
+      { source: '/data-deletion', destination: '/en/data-deletion', permanent: false },
+      { source: '/support', destination: '/en/support', permanent: false }
     ];
   }
 };

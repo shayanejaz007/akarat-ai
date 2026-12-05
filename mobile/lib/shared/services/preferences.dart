@@ -30,6 +30,11 @@ class Preferences {
 
   bool get onboarded => _prefs.getBool(_onboarded) ?? false;
 
+  /// Whether the reader agreed to the AI features sharing what they ask with
+  /// the AI companies behind them (ai_consent.dart).
+  bool get aiConsent => _prefs.getBool('akarat.aiConsent') ?? false;
+  Future<void> setAiConsent(bool agreed) => _prefs.setBool('akarat.aiConsent', agreed);
+
   /// A random id for this install, made on first use. Counts the app in the
   /// admin panel's "on Akarat.ai right now" and de-duplicates listing views;
   /// it identifies the install, not the person (see Activity).

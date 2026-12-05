@@ -1,0 +1,22 @@
+Akarat.ai is a property search and listing app for Jordan, in English and Arabic.
+
+SIGN-IN
+Searching, the map, listings, Property AI and services work without an account. Publishing a listing, enquiries and account deletion need one. Demo account:
+  Email: [to be created]
+  Password: [to be created]
+Sign in with Apple is offered on the sign-in screen next to Google.
+
+AI FEATURES (guideline 5.1.2(i))
+Before anything is sent to a third-party AI service, the app shows a permission sheet naming Anthropic (Claude) and ElevenLabs and what each receives. "Not now" sends nothing. Agreeing can be undone in Profile > Settings > AI features. To see the sheet: open the AI Search tab and tap one of the sample questions. Voice: tap the microphone in AI Search; speech is recognised by Apple's speech service, and answers are read aloud with ElevenLabs.
+
+ACCOUNT DELETION (guideline 5.1.1(v))
+Profile > Delete account. It deletes the account, its listings, photos and saved items at once, and revokes Sign in with Apple.
+
+USER-GENERATED CONTENT (guideline 1.2)
+On any listing, the ... menu offers "Report this listing" and "Hide this advertiser". Reports reach our moderation queue; the Terms of Use forbid fake, misleading and abusive listings. Support: support@akarat.ai.
+
+LOCATION
+Asked only when the location button on a map is tapped, to centre the map; it is not stored or sent.
+
+HOME SERVICES
+Requests are arranged by our team by phone; no payment is taken in the app.

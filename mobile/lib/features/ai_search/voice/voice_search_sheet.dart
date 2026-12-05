@@ -18,6 +18,7 @@ import 'speech_service.dart';
 /// when the reader chose to type instead, or null when they cancelled.
 Future<String?> showVoiceSearch(BuildContext context) {
   return showModalBottomSheet<String>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

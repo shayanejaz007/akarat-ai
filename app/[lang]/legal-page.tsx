@@ -19,7 +19,7 @@ export const revalidate = 3600;
 
 import { SITE_URL as SITE } from "../../lib/site";
 type Lang = "en" | "ar";
-type Which = "privacy" | "terms" | "deletion";
+type Which = "privacy" | "terms" | "deletion" | "support";
 
 // The document key and its URL segment are not the same word: "deletion" is
 // the key, /data-deletion is the path, because that is the phrase Facebook,
@@ -29,6 +29,7 @@ const PATH: Record<Which, string> = {
   privacy: "privacy",
   terms: "terms",
   deletion: "data-deletion",
+  support: "support",
 };
 
 const ink = "#17170F";
@@ -70,7 +71,7 @@ export default function LegalPage({ which, langRaw }: { which: Which; langRaw: s
   const doc = legalDoc(which, lang);
   // The other two documents, so each page links to its siblings rather than
   // to a single hard-coded partner.
-  const siblings: Which[] = (["privacy", "terms", "deletion"] as Which[]).filter((w) => w !== which);
+  const siblings: Which[] = (["privacy", "terms", "deletion", "support"] as Which[]).filter((w) => w !== which);
 
   return (
     <main

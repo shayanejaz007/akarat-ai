@@ -71,10 +71,12 @@ class TestDeps {
     authOptions: const AuthClientOptions(autoRefreshToken: false),
   );
 
-  /// Tours count as seen unless a test says otherwise, so they never cover
-  /// the screen under test.
+  /// Tours count as seen, and the AI features agreed to, unless a test says
+  /// otherwise, so they never cover the screen under test.
   static const seen = {
     'akarat.onboarded': true,
+    // Agreed to the AI features, so the advisor answers straight away.
+    'akarat.aiConsent': true,
     'akarat.tour.explore': true,
     'akarat.tour.map': true,
     'akarat.tour.listing': true,

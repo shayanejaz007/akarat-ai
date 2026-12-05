@@ -76,6 +76,7 @@ Future<PlaceSel?> showPlacePicker(
   String? anyLabel,
   bool requireCity = false,
 }) => showModalBottomSheet<PlaceSel>(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   useSafeArea: true,

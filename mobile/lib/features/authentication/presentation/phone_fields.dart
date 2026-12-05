@@ -69,6 +69,7 @@ class PhoneNumberField extends StatelessWidget {
   Future<void> _pick(BuildContext context) async {
     final lang = context.lang;
     final picked = await showModalBottomSheet<String>(
+      useRootNavigator: true,
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

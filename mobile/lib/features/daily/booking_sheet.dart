@@ -21,6 +21,7 @@ import 'stay_pick.dart';
 /// true when a request was sent.
 Future<bool> showBookingSheet(BuildContext context, Listing listing) async {
   final sent = await showModalBottomSheet<bool>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

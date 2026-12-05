@@ -2117,7 +2117,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get privacyP4 =>
-      'يمكنك تعديل أو حذف أي إعلان من لوحة التحكم في أي وقت، وحذفه يزيله من قاعدة بياناتنا. ولطلب حذف الحساب بالكامل، راسلنا على privacy@akarat.ai.';
+      'يمكنك تعديل أي إعلان أو حذفه من لوحة التحكم في أي وقت، والحذف يزيله من قاعدة بياناتنا. ويمكنك حذف حسابك كاملاً من التطبيق، من الملف الشخصي؛ أو مراسلتنا على privacy@akarat.ai.';
 
   @override
   String get termsH1 => 'استخدام المنصة';
@@ -3554,4 +3554,56 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aiConsentTitle => 'قبل أن تستخدم مساعد أكارات';
+
+  @override
+  String get aiConsentClaude =>
+      'ليجيبك، يرسل مساعد أكارات ما تكتبه أو تقوله إلى شركة Anthropic، صاحبة نموذج الذكاء الاصطناعي Claude. وتُترجم عناوين إعلاناتك وأوصافها عبر Claude أيضاً.';
+
+  @override
+  String get aiConsentVoice =>
+      'وحين يقرأ إجابة بصوت عالٍ، يُرسَل نصّ تلك الإجابة وحده إلى ElevenLabs لتحويله إلى كلام؛ أما سؤالك فلا.';
+
+  @override
+  String get aiConsentSpeech => 'أما صوتك نفسه فلا يصل إلى أيٍّ منهما: خدمة الكلام في هاتفك تحوّله إلى نص أولاً.';
+
+  @override
+  String get aiConsentCare =>
+      'أكارات لا تبيع ما تسأله ولا تستخدمه للإعلانات أبداً. ومع ذلك، لا تكتب أرقام هوية أو بيانات بنكية أو أي شيء لا تريد حفظه.';
+
+  @override
+  String get aiConsentChange => 'يمكنك إيقاف ذلك متى شئت من الملف الشخصي، ضمن الإعدادات.';
+
+  @override
+  String get aiConsentPolicy => 'اقرأ سياسة الخصوصية';
+
+  @override
+  String get aiConsentAgree => 'أوافق، تابع';
+
+  @override
+  String get aiConsentDecline => 'ليس الآن';
+
+  @override
+  String get settingsAi => 'ميزات الذكاء الاصطناعي';
+
+  @override
+  String get settingsAiOn => 'مفعّلة: تشارك ما تسأله مع Anthropic ‏(Claude) وElevenLabs';
+
+  @override
+  String get settingsAiOff => 'متوقفة: مساعد العقارات وترجمة الإعلانات معلّقان';
+
+  @override
+  String get privacyH5 => 'ميزات الذكاء الاصطناعي';
+
+  @override
+  String get privacyP5 =>
+      'لا يعمل مساعد العقارات ولا ترجمة الإعلانات إلا بعد موافقتك. ما تكتبه أو تقوله لمساعد العقارات، والإعلانات التي يجدها، يُرسَل إلى شركة Anthropic التي يكتب نموذجها Claude الإجابة؛ ويُرسَل عنوان إعلانك ووصفه إلى Claude لترجمتهما. وحين تُقرأ الإجابات بصوت عالٍ، يُرسَل نصّ كل إجابة وحده إلى ElevenLabs لصنع الصوت. أما صوتك فيحوّله هاتفك إلى نص، لا هما. ولا نرسل إليهما إلا ما تحتاجه كل إجابة، ولا نبيعه ولا نستخدمه للإعلانات أبداً. ويمكنك إيقاف ميزات الذكاء الاصطناعي من الملف الشخصي، ضمن الإعدادات.';
+
+  @override
+  String get legalFullPrivacy => 'اقرأ سياسة الخصوصية كاملة';
+
+  @override
+  String get legalFullTerms => 'اقرأ شروط الاستخدام كاملة';
 }

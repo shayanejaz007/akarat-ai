@@ -25,6 +25,7 @@ import '../../shared/services/hidden_owners.dart';
 import '../../shared/services/preferences.dart';
 import '../../shared/services/profile_photos.dart';
 import '../../shared/services/supabase_providers.dart';
+import '../assistant/ai_consent.dart';
 import '../authentication/auth_service.dart';
 import '../authentication/presentation/auth_scaffold.dart' show AppleMark, FacebookMark;
 import '../daily/daily_providers.dart';
@@ -144,6 +145,7 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ),
                     const _AppearanceRow(),
+                    const _AiRow(),
                     // Advertisers hidden from a listing's "More", on this
                     // device; a tap brings them back.
                     if (hidden.isNotEmpty)
@@ -329,6 +331,7 @@ class ProfileScreen extends ConsumerWidget {
   Future<void> _help(BuildContext context) async {
     final l = context.l10n;
     await showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       builder: (context) => SafeArea(
         child: Padding(
@@ -659,6 +662,7 @@ class _Avatar extends ConsumerWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
     final choice = await showModalBottomSheet<String>(
+      useRootNavigator: true,
       context: context,
       useSafeArea: true,
       builder: (context) => SafeArea(
@@ -748,6 +752,7 @@ class _AccountCard extends ConsumerWidget {
         ? email.characters.first.toUpperCase()
         : null;
     void edit() => showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -926,6 +931,54 @@ class _AppearanceRow extends ConsumerWidget {
           PillSegment(value: ThemeMode.light, label: l.themeLight),
           PillSegment(value: ThemeMode.dark, label: l.themeDark),
         ],
+      ),
+    );
+  }
+}
+
+/// Whether the AI features may share what the reader asks with Anthropic
+/// (Claude) and ElevenLabs: on once they agree (ai_consent.dart), and
+/// switched off or on again here.
+class _AiRow extends ConsumerWidget {
+  const _AiRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final on = ref.watch(aiConsentProvider);
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.sm, Space.sm),
+        child: Row(
+          children: [
+            SizedBox(width: 24, child: Icon(Icons.auto_awesome_outlined, size: 22, color: context.colors.forest)),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.settingsAi, style: context.text.bodyLarge),
+                  const SizedBox(height: 2),
+                  Text(
+                    on ? l.settingsAiOn : l.settingsAiOff,
+                    style: context.text.bodySmall?.copyWith(color: context.colors.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+            Switch.adaptive(
+              key: const Key('settings-ai'),
+              value: on,
+              onChanged: (v) async {
+                if (v) {
+                  await ensureAiConsent(context, ref);
+                } else {
+                  await ref.read(aiConsentProvider.notifier).set(false);
+                }
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

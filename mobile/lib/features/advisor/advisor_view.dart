@@ -20,6 +20,7 @@ import '../../shared/models/listing.dart' show priceOnRequestText;
 import '../../shared/reference/market_data.dart';
 import '../../shared/services/supabase_providers.dart';
 import '../ai_search/presentation/ai_search_screen.dart' show AiMark, VoiceOrbMini;
+import '../assistant/ai_consent.dart';
 import '../assistant/composer.dart';
 import '../assistant/reply_view.dart';
 import '../favorites/favorites_controller.dart';
@@ -102,6 +103,7 @@ class _AdvisorViewState extends ConsumerState<AdvisorView> {
   /// in this chat when it closes.
   Future<void> _voice() async {
     _focus.unfocus();
+    if (!await ensureAiConsent(context, ref) || !mounted) return;
     await showVoiceConversation(context);
     if (mounted) _toBottom(force: true);
   }
@@ -109,6 +111,8 @@ class _AdvisorViewState extends ConsumerState<AdvisorView> {
   Future<void> _send([String? text]) async {
     final q = (text ?? _input.text).trim();
     if (q.isEmpty || ref.read(advisorProvider).busy) return;
+    // Nothing goes to the AI before the reader has agreed to it.
+    if (!await ensureAiConsent(context, ref) || !mounted) return;
     unawaited(HapticFeedback.lightImpact());
     if (text == null) _input.clear();
     _focus.unfocus();

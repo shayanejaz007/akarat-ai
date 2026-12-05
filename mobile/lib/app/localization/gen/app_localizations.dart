@@ -3947,7 +3947,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyP4.
   ///
   /// In en, this message translates to:
-  /// **'You can edit or delete any listing from your dashboard at any time, and deleting removes it from our database. To request full account deletion, write to privacy@akarat.ai.'**
+  /// **'You can edit or delete any listing from your dashboard at any time, and deleting removes it from our database. You can delete your whole account in the app, from Profile; or write to privacy@akarat.ai.'**
   String get privacyP4;
 
   /// No description provided for @termsH1.
@@ -6421,6 +6421,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No listings match} =1{Show 1 listing} other{Show {count} listings}}'**
   String filterShowCount(int count);
+
+  /// No description provided for @aiConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you use Akarat AI'**
+  String get aiConsentTitle;
+
+  /// No description provided for @aiConsentClaude.
+  ///
+  /// In en, this message translates to:
+  /// **'To answer you, Akarat AI sends what you type or say to Anthropic, the company that makes the Claude AI model. Listing titles and descriptions you write are translated by Claude too.'**
+  String get aiConsentClaude;
+
+  /// No description provided for @aiConsentVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'When it reads an answer aloud, only the text of that answer goes to ElevenLabs, to be turned into speech; your question does not.'**
+  String get aiConsentVoice;
+
+  /// No description provided for @aiConsentSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'Your voice itself never goes to either company: your phone\'s own speech service turns it into text first.'**
+  String get aiConsentSpeech;
+
+  /// No description provided for @aiConsentCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Akarat never sells what you ask or uses it for advertising. Even so, leave out ID numbers, bank details and anything you would not want stored.'**
+  String get aiConsentCare;
+
+  /// No description provided for @aiConsentChange.
+  ///
+  /// In en, this message translates to:
+  /// **'You can switch this off at any time in Profile, under Settings.'**
+  String get aiConsentChange;
+
+  /// No description provided for @aiConsentPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the privacy policy'**
+  String get aiConsentPolicy;
+
+  /// No description provided for @aiConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and continue'**
+  String get aiConsentAgree;
+
+  /// No description provided for @aiConsentDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get aiConsentDecline;
+
+  /// No description provided for @settingsAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features'**
+  String get settingsAi;
+
+  /// No description provided for @settingsAiOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: shares what you ask with Anthropic (Claude) and ElevenLabs'**
+  String get settingsAiOn;
+
+  /// No description provided for @settingsAiOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: Property AI and listing translation are paused'**
+  String get settingsAiOff;
+
+  /// No description provided for @privacyH5.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features'**
+  String get privacyH5;
+
+  /// No description provided for @privacyP5.
+  ///
+  /// In en, this message translates to:
+  /// **'Property AI and listing translation only work once you agree to them. What you type or say to Property AI, and the listings it finds, are sent to Anthropic, whose Claude model writes the answer; the title and description you write for a listing are sent to Claude to translate. When answers are read aloud, only the text of each answer is sent to ElevenLabs to make the voice. Your voice is turned into text by your phone, not by them. We send them only what each answer needs, and never sell it or use it for advertising. You can switch the AI features off in Profile, under Settings.'**
+  String get privacyP5;
+
+  /// No description provided for @legalFullPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the full privacy policy'**
+  String get legalFullPrivacy;
+
+  /// No description provided for @legalFullTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the full terms of use'**
+  String get legalFullTerms;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

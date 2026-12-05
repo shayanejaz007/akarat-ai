@@ -1,0 +1,1 @@
+Property AI now asks your permission before it shares anything with the AI services behind it, and you can switch it off in Profile. Every sheet now opens fully above the tab bar, a Jordanian Arabic voice reads Property AI's answers, and saved homes can be compared side by side.

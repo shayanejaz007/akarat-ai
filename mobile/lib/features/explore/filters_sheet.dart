@@ -21,6 +21,7 @@ Future<ListingFilters?> showFiltersSheet(
   Future<int> Function(ListingFilters)? counter,
 }) {
   return showModalBottomSheet<ListingFilters>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

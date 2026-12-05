@@ -373,6 +373,7 @@ Future<T?> showActionSheet<T>(
     );
   }
   return showModalBottomSheet<T>(
+    useRootNavigator: true,
     context: context,
     builder: (context) => SafeArea(
       child: Column(

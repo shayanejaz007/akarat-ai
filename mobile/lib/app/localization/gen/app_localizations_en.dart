@@ -2105,7 +2105,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyP4 =>
-      'You can edit or delete any listing from your dashboard at any time, and deleting removes it from our database. To request full account deletion, write to privacy@akarat.ai.';
+      'You can edit or delete any listing from your dashboard at any time, and deleting removes it from our database. You can delete your whole account in the app, from Profile; or write to privacy@akarat.ai.';
 
   @override
   String get termsH1 => 'Using the platform';
@@ -3495,4 +3495,57 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aiConsentTitle => 'Before you use Akarat AI';
+
+  @override
+  String get aiConsentClaude =>
+      'To answer you, Akarat AI sends what you type or say to Anthropic, the company that makes the Claude AI model. Listing titles and descriptions you write are translated by Claude too.';
+
+  @override
+  String get aiConsentVoice =>
+      'When it reads an answer aloud, only the text of that answer goes to ElevenLabs, to be turned into speech; your question does not.';
+
+  @override
+  String get aiConsentSpeech =>
+      'Your voice itself never goes to either company: your phone\'s own speech service turns it into text first.';
+
+  @override
+  String get aiConsentCare =>
+      'Akarat never sells what you ask or uses it for advertising. Even so, leave out ID numbers, bank details and anything you would not want stored.';
+
+  @override
+  String get aiConsentChange => 'You can switch this off at any time in Profile, under Settings.';
+
+  @override
+  String get aiConsentPolicy => 'Read the privacy policy';
+
+  @override
+  String get aiConsentAgree => 'Agree and continue';
+
+  @override
+  String get aiConsentDecline => 'Not now';
+
+  @override
+  String get settingsAi => 'AI features';
+
+  @override
+  String get settingsAiOn => 'On: shares what you ask with Anthropic (Claude) and ElevenLabs';
+
+  @override
+  String get settingsAiOff => 'Off: Property AI and listing translation are paused';
+
+  @override
+  String get privacyH5 => 'AI features';
+
+  @override
+  String get privacyP5 =>
+      'Property AI and listing translation only work once you agree to them. What you type or say to Property AI, and the listings it finds, are sent to Anthropic, whose Claude model writes the answer; the title and description you write for a listing are sent to Claude to translate. When answers are read aloud, only the text of each answer is sent to ElevenLabs to make the voice. Your voice is turned into text by your phone, not by them. We send them only what each answer needs, and never sell it or use it for advertising. You can switch the AI features off in Profile, under Settings.';
+
+  @override
+  String get legalFullPrivacy => 'Read the full privacy policy';
+
+  @override
+  String get legalFullTerms => 'Read the full terms of use';
 }

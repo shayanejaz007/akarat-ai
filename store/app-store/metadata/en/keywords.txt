@@ -1,0 +1,1 @@
+property,apartment,villa,house,rent,buy,amman,aqaba,irbid,zarqa,flat,land,mortgage,homes,listing,ai

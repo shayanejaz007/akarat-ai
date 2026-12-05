@@ -29,6 +29,7 @@ class DailyScreen extends ConsumerWidget {
   Future<void> _pickDates(BuildContext context, WidgetRef ref) async {
     final f = ref.read(dailyFiltersProvider);
     final picked = await showModalBottomSheet<StayPick>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -46,6 +47,7 @@ class DailyScreen extends ConsumerWidget {
   Future<void> _pickGuests(BuildContext context, WidgetRef ref) async {
     final f = ref.read(dailyFiltersProvider);
     final picked = await showModalBottomSheet<int>(
+      useRootNavigator: true,
       context: context,
       useSafeArea: true,
       builder: (_) => _GuestsSheet(initial: f.guests ?? 2),

@@ -23,6 +23,7 @@ import '../../shared/services/supabase_providers.dart';
 Future<void> showListingActions(BuildContext context, WidgetRef ref, Listing listing) async {
   final l = context.l10n;
   final choice = await showModalBottomSheet<String>(
+    useRootNavigator: true,
     context: context,
     useSafeArea: true,
     builder: (context) => SafeArea(
@@ -63,6 +64,7 @@ Future<void> reportListing(BuildContext context, WidgetRef ref, Listing listing)
     return;
   }
   final sent = await showModalBottomSheet<bool>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

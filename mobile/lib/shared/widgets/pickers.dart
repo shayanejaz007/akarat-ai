@@ -48,6 +48,7 @@ Future<String?> showChoiceSheet({
   String clearValue = '',
 }) {
   return showModalBottomSheet<String>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
