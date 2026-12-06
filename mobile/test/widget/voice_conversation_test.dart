@@ -100,6 +100,127 @@ void main() {
       expect(_turns(speech), 2);
     });
 
+    testWidgets('starts reading the first sentence while the rest is still being written', (tester) async {
+      final api = FakeAdvisorApi(_answer)..hold = Completer<void>();
+      final speech = FakeSpeechService();
+      final speaker = FakeSpeaker();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      speech.say('find me a villa in Dabouq', done: true);
+      // Looked at before the writing has paused long enough for its last
+      // sentence to go too.
+      await tester.pump(const Duration(milliseconds: 200));
+      // The answer is not finished, and its first sentence is being said.
+      expect(speaker.pieces, ['I found two villas in Dabouq.']);
+      expect(find.text('Speaking…'), findsOneWidget);
+      expect(speech.keptOpen, [false, true]);
+
+      api.hold!.complete();
+      await step(tester);
+      expect(speaker.pieces, ['I found two villas in Dabouq.', 'Do you want something cheaper?']);
+      expect(speaker.said.single.text, 'I found two villas in Dabouq. Do you want something cheaper?');
+    });
+
+    testWidgets('what the advisor says before it searches is heard while it searches', (tester) async {
+      final api = FakeAdvisorApi(
+        (_) => [
+          {'t': 'text', 'd': 'Sure, let me look'},
+          {'t': 'status', 's': 'akarat_search'},
+          {'t': 'text', 'd': '\n\nI found two villas in Dabouq.'},
+          {'t': 'done', 'transcript': 't1'},
+        ],
+      )..hold = Completer<void>();
+      final speech = FakeSpeechService();
+      final speaker = FakeSpeaker();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      speech.say('find me a villa in Dabouq', done: true);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(speaker.pieces, ['Sure, let me look']);
+      api.hold!.complete();
+      await step(tester);
+      expect(speaker.pieces, ['Sure, let me look', 'I found two villas in Dabouq.']);
+    });
+
+    testWidgets('a finished sentence followed by a pause in the writing is said without waiting for more', (
+      tester,
+    ) async {
+      final api = FakeAdvisorApi(
+        (_) => [
+          {'t': 'text', 'd': 'Sure, let me look.'},
+          {'t': 'done', 'transcript': 't1'},
+        ],
+      )..hold = Completer<void>();
+      final speech = FakeSpeechService();
+      final speaker = FakeSpeaker();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      speech.say('find me a villa in Dabouq', done: true);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(speaker.pieces, isEmpty, reason: 'more may follow straight away');
+      await step(tester);
+      expect(speaker.pieces, ['Sure, let me look.']);
+      api.hold!.complete();
+      await step(tester);
+    });
+
+    testWidgets('a pause of about a second ends the question, without waiting on the recogniser', (tester) async {
+      final api = FakeAdvisorApi(_answer);
+      final speech = FakeSpeechService();
+      final speaker = FakeSpeaker()..hold = Completer<void>();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      // Stopped mid-thought: given longer.
+      speech.say('find me a villa in');
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(api.asked, isEmpty);
+      speech.say('find me a villa in Dabouq');
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(api.asked, isEmpty);
+      await tester.pump(const Duration(milliseconds: 500));
+      await step(tester);
+      expect(api.asked.single.message, 'find me a villa in Dabouq');
+    });
+
+    testWidgets('a stray word turns the voice down, and it comes back up', (tester) async {
+      final api = FakeAdvisorApi(_answer);
+      final speech = FakeSpeechService();
+      final speaker = FakeSpeaker()..hold = Completer<void>();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      speech.say('find me a villa', done: true);
+      await step(tester);
+      speech.say('I found two villas pizza');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(speaker.ducked, isTrue);
+      expect(speaker.stops, 0);
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(speaker.ducked, isFalse);
+      expect(find.text('Speaking…'), findsOneWidget);
+    });
+
+    testWidgets('a question asked over an answer still being written waits for it', (tester) async {
+      final api = FakeAdvisorApi(_answer)..hold = Completer<void>();
+      final speech = FakeSpeechService();
+      final speaker = FakeSpeaker();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      speech.say('find me a villa', done: true);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(speaker.pieces, ['I found two villas in Dabouq.']);
+      speech.say('I found two villas show me flats in Abdoun', done: true);
+      await step(tester);
+      expect(speaker.stops, greaterThan(0));
+      // Not asked until the first answer is complete, so it is remembered.
+      expect(api.asked, hasLength(1));
+      api
+        ..hold!.complete()
+        ..hold = null;
+      await step(tester);
+      expect(api.asked.map((a) => a.message), ['find me a villa', 'show me flats in Abdoun']);
+      expect(api.asked.last.transcript, 't1');
+    });
+
     testWidgets('speaks Arabic when asked in Arabic', (tester) async {
       final api = FakeAdvisorApi(_answer);
       final speech = FakeSpeechService();

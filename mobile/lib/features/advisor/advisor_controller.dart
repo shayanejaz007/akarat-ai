@@ -54,7 +54,14 @@ class AdvisorController extends Notifier<AdvisorState> {
 
   /// Sends a message and resolves to the advisor's turn once it has ended
   /// (answered, failed or stopped), or null when nothing was sent.
-  Future<AdvisorTurn?> send(String text, {required String lang, bool voice = false}) async {
+  /// [onUpdate] sees the turn after each event while it is written: the
+  /// voice conversation starts reading the first sentence from there.
+  Future<AdvisorTurn?> send(
+    String text, {
+    required String lang,
+    bool voice = false,
+    void Function(AdvisorTurn reply)? onUpdate,
+  }) async {
     final message = text.trim();
     if (message.isEmpty || state.busy) return null;
     final reply = AdvisorTurn.assistant();
@@ -74,6 +81,7 @@ class AdvisorController extends Notifier<AdvisorState> {
       await for (final e in events) {
         if (cancel.isCancelled) break;
         _apply(reply, e);
+        onUpdate?.call(reply);
       }
     } finally {
       if (identical(_cancel, cancel)) _cancel = null;

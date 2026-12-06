@@ -74,6 +74,8 @@ test("a voice turn asks for a short spoken reply in the speaker's language", () 
   assert.match(spoken, /read aloud/);
   assert.match(spoken, /Jordanian Arabic for Arabic, English for English/);
   assert.match(spoken, /no lists, tables/);
+  // Never silent while it looks something up.
+  assert.match(spoken, /Before you call a tool, write one short line/);
   // Nothing in it is secret, and it must not trip the leak screen if echoed.
   assert.ok(!spoken.includes(CANARY));
 });

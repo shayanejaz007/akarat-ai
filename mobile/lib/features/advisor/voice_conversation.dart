@@ -59,6 +59,20 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
   /// Set while listening through an answer for the reader to cut in.
   EchoFilter? _echo;
 
+  /// What the voice is reading, added to while the answer is written.
+  SpeechQueue? _queue;
+
+  /// Everything handed to the voice this turn: what may be heard back.
+  String _said = '';
+
+  /// Ends the reader's turn after a pause (see [endOfTurnPause]).
+  Timer? _endTimer;
+
+  /// Brings the voice back up when a word that sounded like the reader
+  /// came to nothing.
+  Timer? _duckTimer;
+  bool _ducked = false;
+
   /// Bumped whenever the conversation moves on, so a late callback from an
   /// earlier turn changes nothing.
   int _session = 0;
@@ -85,14 +99,50 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
   @override
   void dispose() {
     _session++;
+    _endTimer?.cancel();
+    _duckTimer?.cancel();
     unawaited(_speech.cancel());
-    unawaited(_speaker.stop());
+    _hush();
     super.dispose();
+  }
+
+  /// Silences the voice and drops what it still had to read.
+  void _hush() {
+    _queue?.cancel();
+    _queue = null;
+    _duckTimer?.cancel();
+    _ducked = false;
+    unawaited(_speaker.stop());
+  }
+
+  /// The voice drops back while the reader may be starting to talk, and
+  /// comes back up if they were not.
+  void _duck() {
+    _duckTimer?.cancel();
+    _duckTimer = Timer(const Duration(milliseconds: 1400), () {
+      if (!_ducked) return;
+      _ducked = false;
+      unawaited(_speaker.duck(false));
+    });
+    if (_ducked) return;
+    _ducked = true;
+    unawaited(_speaker.duck(true));
+  }
+
+  /// The reader has said something: a pause after it ends their turn, about
+  /// a second, longer when they stopped mid-thought.
+  void _expectEnd(int session) {
+    _endTimer?.cancel();
+    if (_heard.trim().isEmpty) return;
+    _endTimer = Timer(endOfTurnPause(_heard), () {
+      if (mounted && session == _session && _state == _Talk.listening) unawaited(_ask());
+    });
   }
 
   void _pause([String? note]) {
     _session++;
     _echo = null;
+    _endTimer?.cancel();
     unawaited(_speech.cancel());
     setState(() {
       _state = _Talk.paused;
@@ -114,7 +164,8 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
 
   Future<void> _listen() async {
     final session = ++_session;
-    unawaited(_speaker.stop());
+    _endTimer?.cancel();
+    _hush();
     if (_echo != null) {
       // Still listening through the answer that just ended: close that
       // first, and give the recogniser a moment before it opens again.
@@ -147,7 +198,11 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
       onWords: (words, isFinal) {
         if (!mounted || session != _session) return;
         setState(() => _heard = words);
-        if (isFinal) unawaited(_ask());
+        if (isFinal) {
+          unawaited(_ask());
+        } else {
+          _expectEnd(session);
+        }
       },
       onLevel: (db) => _hearLevel(session, db),
       onFailure: (f) => _turnFailed(session, f),
@@ -164,6 +219,8 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
     final span = _max - _min;
     final v = span < 0.5 ? 0.0 : ((db - _min) / span).clamp(0.0, 1.0);
     setState(() => _level = _level * 0.55 + v * 0.45);
+    // Still talking, ahead of the recogniser's words: not a pause yet.
+    if (v > 0.6 && (_endTimer?.isActive ?? false)) _expectEnd(session);
   }
 
   void _turnFailed(int session, SpeechFailure f) {
@@ -174,13 +231,13 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
     _pause(_failureText(f));
   }
 
-  /// Listens while [reply] is read aloud. Words that are not the reply
+  /// Listens while the answer is read aloud. Words that are not the answer
   /// heard back mean the reader is talking: the voice stops at once, and
   /// what they say is their next turn, from its first word.
-  Future<void> _listenThrough(int session, String reply) async {
+  Future<void> _listenThrough(int session) async {
     final locale = _locale;
     if (locale == null || !mounted || session != _session || _state != _Talk.speaking) return;
-    final echo = _echo = EchoFilter(reply);
+    final echo = _echo = EchoFilter(_said);
     var over = false;
     // The recogniser stopped by itself (a pause in the reply, its time
     // limit) while the answer is still being read: listen on.
@@ -188,7 +245,7 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
       if (over) return;
       over = true;
       if (!mounted || session != _session || _state != _Talk.speaking || !identical(_echo, echo)) return;
-      unawaited(Future<void>.delayed(const Duration(milliseconds: 250), () => _listenThrough(session, reply)));
+      unawaited(Future<void>.delayed(const Duration(milliseconds: 250), () => _listenThrough(session)));
     }
 
     await _speech.listen(
@@ -198,11 +255,13 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
         if (!mounted || session != _session || !identical(_echo, echo)) return;
         final mine = echo.take(words);
         if (mine == null) {
+          // A word that is not the answer's: perhaps the reader starting.
+          if (echo.stirring && _state == _Talk.speaking) _duck();
           if (isFinal) again();
           return;
         }
         if (_state == _Talk.speaking) {
-          unawaited(_speaker.stop());
+          _hush();
           unawaited(HapticFeedback.mediumImpact());
           _min = double.infinity;
           _max = double.negativeInfinity;
@@ -212,7 +271,11 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
           });
         }
         setState(() => _heard = mine);
-        if (isFinal) unawaited(_ask());
+        if (isFinal) {
+          unawaited(_ask());
+        } else {
+          _expectEnd(session);
+        }
       },
       onLevel: (db) {
         if (echo.interrupted) _hearLevel(session, db);
@@ -232,14 +295,25 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
     );
   }
 
+  /// The voice for words: their own language when they say enough to
+  /// tell, else the one the reader is speaking.
+  String _voiceLang(String text) {
+    final letters = RegExp(r'\p{L}', unicode: true).allMatches(text).length;
+    if (letters < 4) return _lang;
+    return arabicShare(text) > 0.3 ? 'ar' : 'en';
+  }
+
   Future<void> _ask() async {
     if (_state != _Talk.listening) return;
+    _endTimer?.cancel();
     final text = _heard.trim();
     if (text.isEmpty) return _pause();
     final session = ++_session;
     final l = context.l10n;
     final uiLang = context.lang;
     _echo = null;
+    _hush();
+    _said = '';
     unawaited(_speech.cancel());
     unawaited(HapticFeedback.lightImpact());
     setState(() {
@@ -248,23 +322,73 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
       _reply = '';
       _level = 0;
     });
-    final turn = await ref.read(advisorProvider.notifier).send(text, lang: uiLang, voice: true);
-    // Closed, or moved on, while the advisor worked: the answer is in the
-    // chat and nothing is read out.
-    if (!mounted || session != _session) return;
+
+    // An answer that was cut in on is still being written into the chat:
+    // the next question waits for it, so the advisor remembers both.
+    final advisor = ref.read(advisorProvider.notifier);
+    for (var i = 0; i < 120 && ref.read(advisorProvider).busy; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      if (!mounted || session != _session) return;
+    }
+    if (ref.read(advisorProvider).busy) {
+      advisor.stop();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      if (!mounted || session != _session) return;
+    }
+
+    // Read as it is written: the first sentence is on its way to the voice
+    // while the advisor is still writing the next.
+    final queue = _queue = SpeechQueue();
+    final feed = ReplyFeed();
+    Future<SpeakResult>? reading;
+    void begin(String first) {
+      reading = _speaker.sayAll(queue, lang: _voiceLang(first));
+      setState(() => _state = _Talk.speaking);
+      unawaited(_listenThrough(session));
+    }
+
+    Timer? quiet;
+    void heard(AdvisorTurn turn, {bool finished = false}) {
+      quiet?.cancel();
+      if (!mounted || session != _session || !identical(_queue, queue)) return;
+      // A sentence is said once it is finished; the words before a search
+      // ("let me look") as soon as the search begins.
+      final pieces = feed.take(turn.plainText, flush: finished || turn.current?.s != 'writing');
+      // A full stop with nothing after it for a moment: the advisor has
+      // stopped writing (to search, say), and that sentence can be said.
+      if (!finished && feed.heldAtStop) {
+        quiet = Timer(const Duration(milliseconds: 350), () => heard(turn, finished: true));
+      }
+      if (pieces.isEmpty) return;
+      pieces.forEach(queue.add);
+      final said = pieces.join(' ');
+      _said = _said.isEmpty ? said : '$_said $said';
+      _echo?.add(said);
+      setState(() => _reply = feed.text);
+      if (reading == null) begin(said);
+    }
+
+    final turn = await advisor.send(text, lang: uiLang, voice: true, onUpdate: heard);
+    // Closed, or moved on, while the advisor worked (or cut in on while it
+    // wrote): the answer is in the chat and nothing more is read out.
+    if (!mounted || session != _session || !identical(_queue, queue)) return;
     final shown = turn != null && turn.parts.any((p) => p is CardsPart || p is ComparePart);
     final ok = turn != null && turn.status == TurnStatus.done && turn.redacted == null && (turn.hasText || shown);
-    if (!ok) return _pause(l.talkFailed);
+    if (!ok) {
+      _hush();
+      return _pause(l.talkFailed);
+    }
+    heard(turn, finished: true);
+    if (reading == null) {
+      // Nothing in words: the listings are on the screen.
+      queue.add(l.talkOnScreen);
+      _said = l.talkOnScreen;
+      begin(l.talkOnScreen);
+    }
+    queue.close();
     final written = speakable(turn.plainText, max: 4000);
-    final reply = written.isEmpty ? l.talkOnScreen : written;
-    setState(() {
-      _state = _Talk.speaking;
-      _reply = reply;
-    });
-    final said = speakable(reply);
-    final reading = _speaker.speak(said, lang: arabicShare(reply) > 0.3 ? 'ar' : 'en');
-    unawaited(_listenThrough(session, said));
-    final result = await reading;
+    setState(() => _reply = written.isEmpty ? l.talkOnScreen : written);
+    final result = await reading!;
     // Cut in on: the reader's turn has already begun.
     if (!mounted || session != _session || _state != _Talk.speaking) return;
     switch (result) {

@@ -8631,7 +8631,7 @@ class Component extends DCLogic {
     clearInterval(this._voTick);
     if (this._vo) this._vo.cancel();
     if (this._tkVo) this._tkVo.cancel();
-    if (this._tkSay) this._tkSay.stop();
+    this.tkHush();
     if (this._glowStale) {
       window.removeEventListener('scroll', this._glowStale);
       window.removeEventListener('resize', this._glowStale);
@@ -9205,7 +9205,10 @@ class Component extends DCLogic {
     // this browser's storage rather than a cookie, so its token goes along.
     const token = this.state.signedIn ? await this.sessionToken() : null;
     const result = await this.ADV.streamAdvisor({
-      message: text, lang: this.state.lang, transcript, voice: !!opts.voice, signal: ctl.signal, onEvent,
+      message: text, lang: this.state.lang, transcript, voice: !!opts.voice, signal: ctl.signal,
+      // opts.onUpdate sees the answer after each event while it is written:
+      // the voice conversation reads its first sentence from there.
+      onEvent: ev => { onEvent(ev); if (opts.onUpdate) opts.onUpdate(draft); },
       headers: token ? { Authorization: `Bearer ${token}` } : undefined
     });
     if (this._aiCtl === ctl) this._aiCtl = null;
@@ -9349,11 +9352,13 @@ class Component extends DCLogic {
 
   /* ── Voice conversation ──
      The advisor's microphone opens a conversation rather than a dictation:
-     the person speaks, a pause sends it, the answer is read aloud by the
-     browser's own voice, and the microphone opens again. Each turn goes
-     through aiSend like a typed one, so the chat behind holds all of it.
-     The microphone is closed while the answer is read, so the advisor never
-     hears itself. state.tk: { state, lang, heard, reply, note }. */
+     the person speaks, a pause of about a second sends it, the answer is
+     read aloud sentence by sentence as it is written, and the microphone
+     opens again. Each turn goes through aiSend like a typed one, so the
+     chat behind holds all of it. The microphone stays open while the answer
+     is read, so the person can cut in by talking; the echo filter keeps the
+     advisor from taking its own voice for theirs.
+     state.tk: { state, lang, heard, reply, note }. */
   aiMicToggle() { this.tkStart(); }
 
   tkStart() {
@@ -9363,7 +9368,9 @@ class Component extends DCLogic {
     if (this.state.aiBusy) { this.aiNotify(AT.talk.busy); return; }
     if (!this._tkVo) {
       this._tkVo = this.ADV.createVoice({
-        silenceMs: 1500, noSpeechMs: 12000,
+        // A turn ends on a pause the way it does between people: about a
+        // second, longer mid-thought (endOfTurnPause).
+        silenceMs: 'turn', noSpeechMs: 12000,
         onState: st => {
           const tk = this.state.tk;
           if (!tk || st === 'idle' || !['listening', 'hearing', 'finishing'].includes(tk.state)) return;
@@ -9375,8 +9382,17 @@ class Component extends DCLogic {
           const tk = this.state.tk;
           if (!tk || tk.state !== 'speaking') return;
           this._tkCut = true;
-          if (this._tkSay) this._tkSay.stop();
+          this.tkHush();
           this.setState({ tk: { ...tk, state: 'hearing', note: '' } });
+        },
+        // A word that is not the answer's: the voice drops back while they
+        // may be starting to talk, and comes back up if they were not.
+        onStir: () => {
+          const tk = this.state.tk;
+          if (!tk || tk.state !== 'speaking' || !this._tkSay) return;
+          this._tkSay.duck(true);
+          clearTimeout(this._tkDuck);
+          this._tkDuck = setTimeout(() => { if (this._tkSay) this._tkSay.duck(false); }, 1400);
         },
         onError: code => {
           const tk = this.state.tk;
@@ -9406,52 +9422,116 @@ class Component extends DCLogic {
     this._tkVo.start(lang);
   }
 
+  // Silences the voice and drops what it still had to read.
+  tkHush() {
+    if (this._tkQueue) this._tkQueue.cancel();
+    this._tkQueue = null;
+    clearTimeout(this._tkDuck);
+    if (this._tkSay) this._tkSay.stop();
+  }
+
   tkListen() {
     const tk = this.state.tk;
     if (!tk || !this._tkVo) return;
-    if (this._tkSay) this._tkSay.stop();
+    this.tkHush();
     this.setState({ tk: { ...tk, state: 'listening', note: '' } });
     this._tkVo.cancel();
     this._tkVo.start(tk.lang);
   }
 
+  // The answer is read as it is written: its first sentence is on its way
+  // to the voice while the advisor is still writing the next.
   async tkAsk(text) {
     const tk = this.state.tk;
     if (!tk) return;
-    const run = this._tkRun;
+    const run = this._tkRun = (this._tkRun || 0) + 1;
     const T = AI_TEXT[this.state.lang === 'ar' ? 'ar' : 'en'].talk;
+    this.tkHush();
     this.setState({ tk: { ...tk, state: 'thinking', heard: text, reply: '', note: '' } });
-    const draft = await this.aiSend(text, { voice: true });
-    // Closed, or closed and reopened, while the advisor worked: the answer
-    // is in the chat and nothing is read out.
-    if (!this.state.tk || run !== this._tkRun) return;
-    const said = draft ? draft.parts.filter(p => p.k === 'text').map(p => p.text).join('\n').trim() : '';
+    const moved = () => !this.state.tk || run !== this._tkRun;
+    // An answer that was cut in on is still being written into the chat:
+    // the next question waits for it, so the advisor remembers both.
+    for (let i = 0; i < 120 && this.state.aiBusy; i++) {
+      await new Promise(r => setTimeout(r, 100));
+      if (moved()) return;
+    }
+    if (this.state.aiBusy) {
+      this.aiStop();
+      await new Promise(r => setTimeout(r, 300));
+      if (moved()) return;
+    }
+
+    const queue = this._tkQueue = this.ADV.createSpeechQueue();
+    const feed = this.ADV.createReplyFeed();
+    const textOf = d => (d ? d.parts.filter(p => p.k === 'text').map(p => p.text).join('\n') : '');
+    // The voice for words: their own language when there are enough of
+    // them to tell, else the one being spoken.
+    const voiceLang = s => ((s.match(/\p{L}/gu) || []).length < 4 ? this.state.tk.lang : this.ADV.arabicShare(s) > 0.3 ? 'ar' : 'en');
+    let said = '';
+    let reading = null;
+    const begin = first => {
+      this._tkCut = false;
+      reading = new Promise(done => {
+        if (!this._tkSay) { done('no-voice'); return; }
+        this._tkSay.sayAll(queue, { lang: voiceLang(first), onEnd: done });
+      });
+      this.setState({ tk: { ...this.state.tk, state: 'speaking' } });
+      // The microphone stays open while the answer is read, so they can talk
+      // over it; the answer heard back through the speakers does not count
+      // as them, the parts still being written included.
+      this._tkEcho = this.ADV.createEchoFilter(said);
+      this._tkVo.cancel();
+      this._tkVo.start(this.state.tk.lang, { echo: this._tkEcho });
+    };
+    let quiet = null;
+    const heard = (draft, finished) => {
+      clearTimeout(quiet);
+      if (moved() || this._tkQueue !== queue) return;
+      // A sentence is said once it is finished; the words before a search
+      // ("let me look") as soon as the search begins.
+      const pieces = feed.take(textOf(draft), { flush: finished || draft.status !== 'writing' });
+      // A full stop with nothing after it for a moment: the advisor has
+      // stopped writing (to search, say), and that sentence can be said.
+      if (!finished && feed.heldAtStop) quiet = setTimeout(() => heard(draft, true), 350);
+      if (!pieces.length) return;
+      pieces.forEach(p => queue.add(p));
+      const more = pieces.join(' ');
+      said = said ? `${said} ${more}` : more;
+      if (reading && this._tkEcho) this._tkEcho.add(more);
+      this.setState({ tk: { ...this.state.tk, reply: feed.text } });
+      if (!reading) begin(more);
+    };
+
+    const draft = await this.aiSend(text, { voice: true, onUpdate: d => heard(d, false) });
+    // Closed, moved on, or cut in on while the advisor worked: the answer
+    // is in the chat and nothing more is read out.
+    if (moved() || this._tkQueue !== queue) return;
+    const written = textOf(draft).trim();
     const shown = draft && draft.parts.some(p => p.k === 'cards' || p.k === 'compare');
-    const ok = draft && draft.state === 'done' && !draft.redacted && (said || shown);
+    const ok = draft && draft.state === 'done' && !draft.redacted && (written || shown);
     if (!ok) {
+      this.tkHush();
+      this._tkVo.cancel();
       this.setState({ tk: { ...this.state.tk, state: 'paused', note: T.failed } });
       return;
     }
-    const reply = this.ADV.speakable(said, 4000) || T.onScreen;
-    const read = how => {
-      if (!this.state.tk || run !== this._tkRun) return;
-      // Spoken: the microphone opens again. Not spoken: the answer stays on
-      // screen to be read, and the orb waits for a tap.
-      if (this._tkCut) return; // cut in on: their turn has begun
-      if (how === 'spoken') { this.tkListen(); return; }
-      this._tkVo.cancel();
-      this.setState({ tk: { ...this.state.tk, state: 'paused', note: T.noVoice } });
-    };
-    this.setState({ tk: { ...this.state.tk, state: 'speaking', reply } }, () => {
-      this._tkCut = false;
-      if (!this._tkSay) { read('no-voice'); return; }
-      this._tkSay.speak(reply, { onEnd: read });
-      // The microphone stays open while the answer is read, so they can
-      // talk over it; the answer heard back through the speakers does not
-      // count as them.
-      this._tkVo.cancel();
-      this._tkVo.start(this.state.tk.lang, { echo: this.ADV.createEchoFilter(reply) });
-    });
+    heard(draft, true);
+    if (!reading) {
+      // Nothing in words: the listings are on the screen.
+      queue.add(T.onScreen);
+      said = T.onScreen;
+      begin(T.onScreen);
+    }
+    queue.close();
+    this.setState({ tk: { ...this.state.tk, reply: this.ADV.speakable(written, 4000) || T.onScreen } });
+    const how = await reading;
+    if (moved()) return;
+    // Spoken: the microphone opens again. Not spoken: the answer stays on
+    // screen to be read, and the orb waits for a tap.
+    if (this._tkCut) return; // cut in on: their turn has begun
+    if (how === 'spoken') { this.tkListen(); return; }
+    this._tkVo.cancel();
+    this.setState({ tk: { ...this.state.tk, state: 'paused', note: T.noVoice } });
   }
 
   // The orb is the one control: send now, interrupt, or start again.
@@ -9476,7 +9556,7 @@ class Component extends DCLogic {
     if (!this.state.tk) return;
     this._tkRun = (this._tkRun || 0) + 1;
     if (this._tkVo) this._tkVo.cancel();
-    if (this._tkSay) this._tkSay.stop();
+    this.tkHush();
     try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch { /* older Safari */ }
     this.setState({ tk: null }, () => {
       const back = this._tkFrom;

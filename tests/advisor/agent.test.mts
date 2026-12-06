@@ -22,7 +22,7 @@ const client = new Anthropic({ apiKey: "test-key", baseURL: mock.url, maxRetries
 const isFollowup = (body: any) => !!body.output_config?.format;
 const followupReply = (questions: string[]): Reply => ({ blocks: [{ type: "text", text: JSON.stringify({ questions }) }] });
 
-async function turn(message: string, db = new FakeDb([]), history: any[] = [], followups = false) {
+async function turn(message: string, db = new FakeDb([]), history: any[] = [], followups = false, voice = false) {
   const events: ClientEvent[] = [];
   const e = env(db);
   mock.seen.length = 0;
@@ -30,7 +30,7 @@ async function turn(message: string, db = new FakeDb([]), history: any[] = [], f
     client,
     history,
     message,
-    context: { today: "2026-10-29", uiLang: "en", signedIn: false },
+    context: { today: "2026-10-29", uiLang: "en", signedIn: false, voice },
     env: e,
     emit: ev => events.push(ev),
     signal: new AbortController().signal,
@@ -129,6 +129,32 @@ test("investment questions are answered at high effort; searches at low", async 
   const search = await turn("بدي شقة بعمان بسعر أقل من ٧٠ ألف دينار");
   assert.deepEqual(search.requests[0].body.output_config, { effort: "low" });
   assert.equal(search.result.route.route, "search");
+});
+
+test("a spoken turn is answered at low effort with no extended thinking, even about investing", async () => {
+  script = () => ({ stop: "end_turn", blocks: [{ type: "text", text: "Yields in Abdoun run about five percent. Property markets involve risk." }] });
+  const spoken = await turn("I have 50,000 JOD. Where should I invest in Amman?", new FakeDb([]), [], false, true);
+  const body = spoken.requests[0].body;
+  assert.deepEqual(body.output_config, { effort: "low" });
+  assert.deepEqual(body.thinking, { type: "between_tools" });
+  assert.equal(body.max_tokens, 6000);
+  assert.equal(spoken.result.route.route, "investment");
+  const typed = await turn("I have 50,000 JOD. Where should I invest in Amman?");
+  assert.deepEqual(typed.requests[0].body.thinking, { type: "adaptive" });
+});
+
+test("a spoken turn whose only words came before its search is asked for the answer", async () => {
+  script = body => {
+    const n = callsThisTurn(body);
+    if (n === 0) return { stop: "tool_use", blocks: [{ type: "text", text: "Sure, let me look." }, { type: "tool_use", id: "tu_1", name: "search_akarat_listings", input: SEARCH }] };
+    if (n === 1) return { stop: "end_turn", blocks: [{ type: "thinking" }] };
+    return { stop: "end_turn", blocks: [{ type: "text", text: "Nothing fits that budget yet." }] };
+  };
+  const { result, requests } = await turn("3 bedroom apartment in Abdoun under 150k", new FakeDb([]), [], false, true);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].body.messages.at(-1).content, NO_ANSWER_NOTE);
+  assert.ok(result.flags.includes("answer_retry"));
+  assert.match(result.reply, /Sure, let me look\.\s+Nothing fits that budget yet\./);
 });
 
 test("an answer that says it searched when nothing ran is flagged to the reader", async () => {

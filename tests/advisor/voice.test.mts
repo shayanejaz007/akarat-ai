@@ -209,3 +209,57 @@ test("listening through a reply that the microphone cannot: no error, the reply 
   assert.deepEqual(got.errors, []);
   assert.equal(v.listening, false);
 });
+
+const { endOfTurnPause } = await import("../../lib/advisor-client.js");
+
+test("a turn ends on about a second's pause, longer mid-thought or after a word or two", () => {
+  assert.equal(endOfTurnPause("find me a villa in Dabouq"), 1000);
+  assert.equal(endOfTurnPause("بدي شقة بعبدون ثلاث غرف"), 1000);
+  assert.ok(endOfTurnPause("find me a villa in") > 1500);
+  assert.ok(endOfTurnPause("بدي شقة بعبدون يعني") > 1500);
+  assert.ok(endOfTurnPause("villas") > 1000);
+});
+
+test("silenceMs 'turn': a finished thought is sent after about a second, an unfinished one waits", async () => {
+  const got: string[] = [];
+  const v = createVoice({ onFinal: (t: string) => got.push(t), silenceMs: "turn", noSpeechMs: 60_000 })!;
+  v.start("en");
+  await wait(5);
+  last().onresult?.(results(["find me a villa in", false]));
+  await wait(1300);
+  assert.deepEqual(got, [], "stopped on 'in': more is coming");
+  last().onresult?.(results(["find me a villa in Dabouq", false]));
+  await wait(700);
+  assert.deepEqual(got, []);
+  await wait(700);
+  assert.deepEqual(got, ["find me a villa in Dabouq"]);
+});
+
+test("echo filter: someone following along does not cut in; a stray word stirs; 'no' and 'لا' do cut in", () => {
+  const en = createEchoFilter("I found two villas in Dabouq. Do you want something cheaper?");
+  assert.equal(en.take("I found two mm hmm yeah okay"), null);
+  assert.equal(en.stirring, false);
+  assert.equal(en.take("I found two villas pizza"), null);
+  assert.equal(en.stirring, true);
+  assert.equal(createEchoFilter("I found two villas").take("I found no"), "no");
+  assert.equal(createEchoFilter("لقيتلك فيلتين بدابوق").take("لقيتلك اه تمام"), null);
+  assert.equal(createEchoFilter("لقيتلك فيلتين بدابوق").take("لقيتلك لا"), "لا");
+});
+
+test("echo filter: words of the reply written after listening began are its echo too", () => {
+  const echo = createEchoFilter("I found two villas in Dabouq.");
+  echo.add("One has a private pool and garden.");
+  assert.equal(echo.take("one has a private pool and garden"), null);
+});
+
+test("listening through a reply: a stray word turns the voice down (onStir) without cutting in", async () => {
+  let stirred = 0;
+  const barged: string[] = [];
+  const v = createVoice({ onBarge: (t: string) => barged.push(t), onStir: () => stirred++, silenceMs: 300, noSpeechMs: 200 })!;
+  v.start("en", { echo: createEchoFilter("I found two villas in Dabouq") });
+  await wait(5);
+  last().onresult?.(results(["I found two villas pizza", false]));
+  assert.equal(stirred, 1);
+  assert.deepEqual(barged, []);
+  v.cancel();
+});

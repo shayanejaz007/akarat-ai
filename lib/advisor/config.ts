@@ -32,13 +32,39 @@ export const INVESTMENT_EFFORT: Effort = effortFromEnv("AI_ADVISOR_EFFORT_INVEST
 export const INVESTMENT_TALK =
   /\b(invest(ing|ment|or)?s?|yields?|roi|returns? on|rental income|appreciat(e|ion)|capital gains?|mortgages?|financing|forecasts?|price trends?)\b|استثمار|أستثمر|استثمر|عائد|عوائد|تمويل|قرض|رهن|توقعات|ارتفاع الأسعار|اتجاه الأسعار/i;
 
-export type Route = { model: string; effort: Effort; route: "search" | "investment"; maxTokens: number };
+/* ── A voice conversation ───────────────────────────────────────────────
+   Someone is waiting to hear the answer, so a spoken turn trades depth for
+   time: low effort whatever was asked, and no extended thinking before the
+   first word (Claude Sonnet 5.5's "between_tools": it thinks only in the
+   short notes it writes between tool calls). Measured on the live site, a
+   spoken search took eight seconds to its first word with thinking on.
+   AI_ADVISOR_VOICE_THINKING=adaptive turns thinking back on. */
+export const VOICE_EFFORT: Effort = effortFromEnv("AI_ADVISOR_EFFORT_VOICE", "low");
+const VOICE_THINKS = env("AI_ADVISOR_VOICE_THINKING") === "adaptive";
+
+export type Thinking = "adaptive" | "between_tools";
+
+export type Route = {
+  model: string;
+  effort: Effort;
+  route: "search" | "investment";
+  maxTokens: number;
+  /** "between_tools" turns extended thinking off; only Claude Sonnet 5.5 takes it. */
+  thinking?: Thinking;
+  voice?: boolean;
+};
 
 /** Which model and effort answer this message. */
-export function routeAdvisor(message: string): Route {
-  return INVESTMENT_TALK.test(message)
-    ? { model: MODEL, effort: INVESTMENT_EFFORT, route: "investment", maxTokens: 12000 }
-    : { model: MODEL, effort: EFFORT, route: "search", maxTokens: 8000 };
+export function routeAdvisor(message: string, o: { voice?: boolean } = {}): Route {
+  const route = INVESTMENT_TALK.test(message) ? "investment" : "search";
+  if (o.voice) {
+    // between_tools is refused by every other model, and above high effort.
+    const off = !VOICE_THINKS && MODEL === "claude-sonnet-5-5" && ["low", "medium", "high"].includes(VOICE_EFFORT);
+    return { model: MODEL, effort: VOICE_EFFORT, route, maxTokens: 6000, thinking: off ? "between_tools" : "adaptive", voice: true };
+  }
+  return route === "investment"
+    ? { model: MODEL, effort: INVESTMENT_EFFORT, route, maxTokens: 12000, thinking: "adaptive" }
+    : { model: MODEL, effort: EFFORT, route, maxTokens: 8000, thinking: "adaptive" };
 }
 
 // Per model call, for code that does not route. Thinking counts toward it,
@@ -62,6 +88,10 @@ export const TURN = {
   // and at hardMs the stream ends with whatever has been written.
   softMs: 38_000,
   hardMs: 54_000,
+  // A spoken turn: someone is listening, so research stops sooner and
+  // reaches less far.
+  voiceSoftMs: 14_000,
+  voiceWebSearches: 2,
   // Estimated cost of one answer, in US dollars, past which the advisor is
   // told to stop researching and answer.
   maxCostUsd: numberFromEnv("AI_ADVISOR_MAX_TURN_USD", 0.3, 0.02, 5),

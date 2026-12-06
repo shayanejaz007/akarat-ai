@@ -30,6 +30,15 @@ abstract class Speaker {
   /// Completes when the text has been read, or could not be.
   Future<SpeakResult> speak(String text, {required String lang});
 
+  /// Reads a reply that is still being written: each piece as it is added
+  /// to [reply], the first as soon as it arrives. Completes once [reply] is
+  /// closed and everything in it has been read, or reading stopped.
+  Future<SpeakResult> sayAll(SpeechQueue reply, {required String lang});
+
+  /// Quieter while the listener may be starting to talk over the voice, so
+  /// they are not shouting over it; full volume again with [on] false.
+  Future<void> duck(bool on);
+
   /// Called when a voice conversation opens, before anything is read: a
   /// voice that needs getting ready does it then. Never throws.
   Future<void> prepare();
@@ -44,14 +53,132 @@ final speakerProvider = Provider<Speaker>((ref) {
   return speaker;
 });
 
+/// What is to be read aloud of a reply, added a piece at a time while the
+/// reply is written. The reader takes pieces with [next].
+class SpeechQueue {
+  final _pending = <String>[];
+  bool _closed = false;
+  Completer<void>? _wake;
+
+  /// Adds a piece to be read after the ones before it.
+  void add(String text) {
+    final t = text.trim();
+    if (t.isEmpty || _closed) return;
+    _pending.add(t);
+    _poke();
+  }
+
+  /// Nothing more will be added: reading ends after what is queued.
+  void close() {
+    _closed = true;
+    _poke();
+  }
+
+  /// Nothing more is read, not even what is queued.
+  void cancel() {
+    _pending.clear();
+    close();
+  }
+
+  bool get closed => _closed;
+
+  void _poke() {
+    final w = _wake;
+    _wake = null;
+    if (w != null && !w.isCompleted) w.complete();
+  }
+
+  /// The next thing to say: every piece waiting, joined, up to [max]
+  /// characters (at least one piece). Waits for one when none is waiting;
+  /// null once the queue is closed and empty.
+  Future<String?> next({int max = 360}) async {
+    while (_pending.isEmpty) {
+      if (_closed) return null;
+      await (_wake ??= Completer<void>()).future;
+    }
+    var out = _pending.removeAt(0);
+    while (_pending.isNotEmpty && out.length + 1 + _pending.first.length <= max) {
+      out = '$out ${_pending.removeAt(0)}';
+    }
+    return out;
+  }
+
+  /// Puts back what could not be read, to be read first by someone else.
+  void putBack(String text) {
+    if (text.trim().isNotEmpty) _pending.insert(0, text.trim());
+  }
+}
+
+/// A whole text, ready to be read with [Speaker.sayAll].
+SpeechQueue queueOf(String text) {
+  final q = SpeechQueue();
+  for (final piece in speechChunks(text)) {
+    q.add(piece);
+  }
+  return q..close();
+}
+
+/// A reply being written, said a sentence at a time: [take] hands out each
+/// sentence once it is complete, so the voice starts on the first while
+/// the rest is still being written.
+class ReplyFeed {
+  int _given = 0;
+  String _text = '';
+
+  /// The whole reply so far, as it is said.
+  String get text => _text;
+
+  /// Whether what has not been handed out yet ends on a full stop: a
+  /// sentence finished, held only because nothing has followed it yet.
+  bool get heldAtStop {
+    if (_text.length <= _given) return false;
+    final rest = _text.substring(_given).trimRight();
+    return rest.isNotEmpty && _stops.contains(rest[rest.length - 1]);
+  }
+
+  /// The sentences of [written] (the whole reply so far) not handed out
+  /// before. With [flush] (the reply is finished, or the advisor has gone
+  /// to look something up), the words after the last full stop go too.
+  List<String> take(String written, {bool flush = false}) {
+    final all = speakable(written, max: 1 << 20);
+    _text = all;
+    if (all.length <= _given) return const [];
+    final rest = all.substring(_given);
+    final end = flush ? rest.length : _sentenceEnd(rest);
+    if (end <= 0) return const [];
+    _given += end;
+    return [for (final s in _sentences(rest.substring(0, end))) ...speechChunks(s)];
+  }
+
+  /// Where the last finished sentence of [text] ends; 0 if none has.
+  /// A long run with no full stop is cut after its last comma or space.
+  static int _sentenceEnd(String text) {
+    for (var i = text.length - 2; i >= 0; i--) {
+      if (_stops.contains(text[i]) && _space.hasMatch(text[i + 1])) return i + 1;
+    }
+    if (text.length < 220) return 0;
+    final comma = [text.lastIndexOf('، '), text.lastIndexOf(', ')].reduce((a, b) => a > b ? a : b);
+    if (comma > 80) return comma + 1;
+    final space = text.lastIndexOf(' ');
+    return space > 80 ? space : 0;
+  }
+
+  static const _stops = '.!?؟…\n';
+  static final _space = RegExp(r'\s');
+}
+
+/// A full stop with no space after it ("5.5", "akarat.ai") does not end a
+/// sentence.
+List<String> _sentences(String text) => RegExp(
+  r'(?:[^.!?؟\n]|[.!?؟](?=[^\s.!?؟]))+[.!?؟]*',
+  unicode: true,
+).allMatches(text).map((m) => m[0]!.trim()).where((s) => s.isNotEmpty).toList();
+
 /// A reply in pieces of at most [max] characters, cut between sentences: the
 /// first piece is short so the voice starts quickly, and each next one is
 /// made while the one before is playing.
 List<String> speechChunks(String text, {int first = 160, int max = 360}) {
-  final sentences = RegExp(
-    r'[^.!?؟\n]+[.!?؟]*',
-    unicode: true,
-  ).allMatches(text).map((m) => m[0]!.trim()).where((s) => s.isNotEmpty).toList();
+  final sentences = _sentences(text);
   final out = <String>[];
   var current = '';
   for (final s in sentences) {
@@ -145,47 +272,68 @@ class NeuralSpeaker implements Speaker {
   }
 
   @override
-  Future<SpeakResult> speak(String text, {required String lang}) async {
+  Future<SpeakResult> speak(String text, {required String lang}) => sayAll(queueOf(text), lang: lang);
+
+  /// The first piece is kept to a sentence or two, so the voice starts as
+  /// soon as it can; later ones are longer, fewer requests and fewer seams.
+  static const _firstPiece = 140;
+  static const _piece = 360;
+
+  @override
+  Future<SpeakResult> sayAll(SpeechQueue reply, {required String lang}) async {
     final mine = ++_run;
-    if (text.trim().isEmpty) return SpeakResult.spoken;
-    if (!await _isAvailable()) return mine == _run ? _fallback.speak(text, lang: lang) : SpeakResult.stopped;
+    if (!await _isAvailable()) return mine == _run ? _fallback.sayAll(reply, lang: lang) : SpeakResult.stopped;
     if (mine != _run) return SpeakResult.stopped;
 
-    final parts = speechChunks(text);
-    final files = <Future<File>>[];
-    Future<File> part(int i) {
-      while (files.length <= i) {
-        final f = _fetch(parts[files.length], lang, mine, files.length);
-        // Fetched ahead: an error is read when that piece's turn comes.
-        f.ignore();
-        files.add(f);
-      }
-      return files[i];
-    }
-
+    var text = await reply.next(max: _firstPiece);
+    if (mine != _run) return SpeakResult.stopped;
+    if (text == null) return SpeakResult.spoken;
+    var file = _fetch(text, lang, mine, 0);
     try {
       final player = await _ready();
-      for (var i = 0; i < parts.length; i++) {
-        final File file;
+      await player.setVolume(1);
+      for (var i = 1; ; i++) {
+        final File ready;
         try {
-          file = await part(i);
+          ready = await file;
         } on Object {
           if (mine != _run) return SpeakResult.stopped;
           // The voice failed mid-reply: the phone reads the rest.
-          return await _fallback.speak(parts.sublist(i).join(' '), lang: lang);
+          reply.putBack(text!);
+          return await _fallback.sayAll(reply, lang: lang);
         }
         if (mine != _run) return SpeakResult.stopped;
-        if (i + 1 < parts.length) unawaited(part(i + 1));
-        await player.setFilePath(file.path);
+        // The next piece is made as soon as it is written, while this one
+        // plays, so there is no wait between them.
+        String? nextText;
+        Future<File>? nextFile;
+        final upcoming = reply.next(max: _piece).then((t) {
+          nextText = t;
+          if (t != null && mine == _run) nextFile = _fetch(t, lang, mine, i)..ignore();
+        });
+        await player.setFilePath(ready.path);
         if (mine != _run) return SpeakResult.stopped;
         // Completes when the piece ends, or when stop() interrupts it.
         await player.play();
-        unawaited(file.delete().then((_) {}, onError: (Object _) {}));
+        unawaited(ready.delete().then((_) {}, onError: (Object _) {}));
         if (mine != _run) return SpeakResult.stopped;
+        await upcoming;
+        if (mine != _run) return SpeakResult.stopped;
+        if (nextText == null) return SpeakResult.spoken;
+        text = nextText;
+        file = nextFile!;
       }
-      return SpeakResult.spoken;
     } on Object {
       return mine == _run ? SpeakResult.failed : SpeakResult.stopped;
+    }
+  }
+
+  @override
+  Future<void> duck(bool on) async {
+    try {
+      await _player?.setVolume(on ? 0.3 : 1);
+    } on Object {
+      // Nothing is playing.
     }
   }
 
@@ -279,8 +427,26 @@ class DeviceSpeaker implements Speaker {
   }
 
   @override
-  Future<SpeakResult> speak(String text, {required String lang}) async {
+  Future<SpeakResult> sayAll(SpeechQueue reply, {required String lang}) async {
     final mine = ++_run;
+    while (true) {
+      final text = await reply.next(max: 4000);
+      if (mine != _run) return SpeakResult.stopped;
+      if (text == null) return SpeakResult.spoken;
+      final result = await _say(text, lang, mine);
+      if (result != SpeakResult.spoken) return result;
+    }
+  }
+
+  /// The phone's voice is not turned down: it is quiet enough already, and
+  /// changing it would only take effect on the next sentence.
+  @override
+  Future<void> duck(bool on) async {}
+
+  @override
+  Future<SpeakResult> speak(String text, {required String lang}) => _say(text, lang, ++_run);
+
+  Future<SpeakResult> _say(String text, String lang, int mine) async {
     try {
       await _prepare();
       final languages = await _tts.getLanguages;

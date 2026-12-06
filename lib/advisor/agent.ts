@@ -99,7 +99,7 @@ export async function runTurn(o: TurnOptions): Promise<TurnResult> {
   const now = o.now ?? Date.now;
   const started = now();
   const { env, emit } = o;
-  const route = o.route ?? routeAdvisor(o.message);
+  const route = o.route ?? routeAdvisor(o.message, { voice: o.context.voice });
   // Set when a turn ended with nothing visible and the model is asked once
   // for its answer, with no tools.
   let answerRetried = false;
@@ -125,6 +125,8 @@ export async function runTurn(o: TurnOptions): Promise<TurnResult> {
   const toolsUsed: string[] = [];
   const sources = new Map<string, Source>();
   let reply = "";
+  // Whether the model call under way has written any of the reply.
+  let wroteThisCall = false;
   let afterTool = false;
   let checkedAt = 0;
   let leaked = false;
@@ -137,8 +139,10 @@ export async function runTurn(o: TurnOptions): Promise<TurnResult> {
   // The last HOLD characters of the reply are held back until more arrives,
   // so the screening below sees text before the page does: a canary split
   // across two deltas, or the opening words of a recital, never leave here.
-  // At about two short sentences it is not a delay anyone reads.
-  const HOLD = 120;
+  // At about two short sentences it is not a delay anyone reads. Read aloud
+  // it is one people hear, so a voice turn holds back less: still more than
+  // the canary, which is checked on every delta, so no part of it gets out.
+  const HOLD = o.context.voice ? Math.max(60, CANARY.length * 2) : 120;
   let held = "";
   const release = (all: boolean) => {
     if (leaked) return;
@@ -150,6 +154,7 @@ export async function runTurn(o: TurnOptions): Promise<TurnResult> {
   const onText = (raw: string) => {
     const d = raw.replace(STRIP, "");
     if (!d || leaked) return;
+    if (d.trim()) wroteThisCall = true;
     const tail = reply.slice(-CANARY.length) + d;
     reply += d;
     held += d;
@@ -260,6 +265,7 @@ export async function runTurn(o: TurnOptions): Promise<TurnResult> {
   try {
     for (let call = 1; ; call++) {
       const last = call >= TURN.maxModelCalls;
+      wroteThisCall = false;
       const stream = o.client.beta.messages.stream(
         {
           model: route.model,
@@ -267,7 +273,7 @@ export async function runTurn(o: TurnOptions): Promise<TurnResult> {
           system,
           tools: TOOLS,
           messages,
-          thinking: { type: "adaptive" },
+          thinking: route.thinking === "between_tools" ? { type: "between_tools" } : { type: "adaptive" },
           output_config: { effort: route.effort },
           cache_control: { type: "ephemeral" },
           // A policy decline on an ordinary property question would be a
@@ -382,7 +388,10 @@ export async function runTurn(o: TurnOptions): Promise<TurnResult> {
         // The model has finished. If nothing it wrote is visible (its answer
         // went before a tool call and came back as a hidden note), it is
         // asked once for the answer, with tools off.
-        if (!reply.trim() && !answerRetried && call < TURN.maxModelCalls && now() - started < TURN.softMs + 8000) {
+        // In a voice turn the words before a search ("let me look") are
+        // not an answer either: the answer comes after the last tool.
+        const unanswered = !reply.trim() || (route.voice && call > 1 && !wroteThisCall);
+        if (unanswered && !answerRetried && call < TURN.maxModelCalls && now() - started < TURN.softMs + 8000) {
           answerRetried = true;
           forceFinal = true;
           flags.push("answer_retry");
@@ -414,9 +423,9 @@ export async function runTurn(o: TurnOptions): Promise<TurnResult> {
 
       messages.push({ role: "user", content: results });
 
-      const late = now() - started > TURN.softMs;
+      const late = now() - started > (route.voice ? TURN.voiceSoftMs : TURN.softMs);
       const spent =
-        usage.searches >= TURN.webSearchesPerTurn ||
+        usage.searches >= (route.voice ? TURN.voiceWebSearches : TURN.webSearchesPerTurn) ||
         usage.fetches >= TURN.webFetchesPerTurn ||
         usage.output >= TURN.outputBudget ||
         budgetCostUsd(usage, route.model) >= TURN.maxCostUsd ||

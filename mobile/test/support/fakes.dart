@@ -545,6 +545,38 @@ class FakeSpeaker implements Speaker {
     return stops == before ? result : SpeakResult.stopped;
   }
 
+  /// Each piece of a reply read as it was written, in order.
+  final pieces = <String>[];
+
+  /// Whether the voice is turned down for the listener, now.
+  bool ducked = false;
+
+  /// Remembers a reply read as it is written as one text, once it is
+  /// complete; [pieces] has it as it came.
+  @override
+  Future<SpeakResult> sayAll(SpeechQueue reply, {required String lang}) async {
+    final before = stops;
+    _reading = true;
+    final parts = <String>[];
+    while (true) {
+      final piece = await reply.next();
+      if (piece == null || stops != before) break;
+      parts.add(piece);
+      pieces.add(piece);
+    }
+    if (stops != before) {
+      _reading = false;
+      return SpeakResult.stopped;
+    }
+    said.add((text: parts.join(' '), lang: lang));
+    if (hold != null) await hold!.future;
+    _reading = false;
+    return stops == before ? result : SpeakResult.stopped;
+  }
+
+  @override
+  Future<void> duck(bool on) async => ducked = on;
+
   /// Silences what is being read; a no-op when nothing is.
   @override
   Future<void> stop() async {

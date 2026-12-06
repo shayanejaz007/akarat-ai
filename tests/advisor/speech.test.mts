@@ -117,3 +117,59 @@ test("stop() silences it, and the stopped reply never reports an end", async () 
   assert.equal(ended, false);
   assert.equal(FakeAudio.last.paused, true);
 });
+
+const { createSpeechQueue, createReplyFeed } = await import("../../lib/advisor-client.js");
+
+test("a reply read as it is written: the first sentence is fetched and played before the rest exists", async () => {
+  const s = createSpeaker()!;
+  await wait(5);
+  const q = createSpeechQueue();
+  let ended = "";
+  s.sayAll(q, { lang: "en", onEnd: (how: string) => { ended = how; } });
+  q.add("Sure, let me look.");
+  await wait(30);
+  assert.deepEqual(posts.map(p => p.text), ["Sure, let me look."]);
+  assert.equal(played.length, 1);
+  assert.equal(ended, "", "still waiting for the rest");
+  q.add("I found two villas in Dabouq.");
+  q.add("One has a pool.");
+  q.close();
+  await wait(60);
+  assert.deepEqual(posts.map(p => p.text), ["Sure, let me look.", "I found two villas in Dabouq. One has a pool."]);
+  assert.equal(ended, "spoken");
+});
+
+test("a stopped reply that was waiting on more lets go, and says nothing more", async () => {
+  const s = createSpeaker()!;
+  await wait(5);
+  const q = createSpeechQueue();
+  let ended = "";
+  s.sayAll(q, { lang: "en", onEnd: (how: string) => { ended = how; } });
+  q.add("Sure, let me look.");
+  await wait(30);
+  s.stop();
+  q.cancel();
+  q.add("I found two villas.");
+  await wait(30);
+  assert.equal(posts.length, 1);
+  assert.equal(ended, "");
+});
+
+test("the reply feed hands out finished sentences once, and the words before a search when it begins", () => {
+  const feed = createReplyFeed();
+  assert.deepEqual(feed.take("Sure, let me look"), []);
+  assert.deepEqual(feed.take("Sure, let me look", { flush: true }), ["Sure, let me look"]);
+  assert.deepEqual(feed.take("Sure, let me look\n\nI found **two villas** in Dabouq. Do"), ["I found two villas in Dabouq."]);
+  assert.deepEqual(feed.take("Sure, let me look\n\nI found **two villas** in Dabouq. Do you want one cheaper?", { flush: true }), ["Do you want one cheaper?"]);
+  assert.deepEqual(feed.take("Sure, let me look\n\nI found **two villas** in Dabouq. Do you want one cheaper?", { flush: true }), []);
+  const decimal = createReplyFeed();
+  assert.deepEqual(decimal.take("The yield is about 5.5 percent. That"), ["The yield is about 5.5 percent."]);
+});
+
+test("the reply feed knows when a finished sentence is only waiting for more to be written", () => {
+  const feed = createReplyFeed();
+  assert.deepEqual(feed.take("Sure, let me look."), []);
+  assert.equal(feed.heldAtStop, true);
+  assert.deepEqual(feed.take("Sure, let me look. I found"), ["Sure, let me look."]);
+  assert.equal(feed.heldAtStop, false);
+});
