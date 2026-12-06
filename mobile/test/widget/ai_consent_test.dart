@@ -3,6 +3,7 @@ import 'package:akarat/features/ai_hub/ai_hub_screen.dart';
 import 'package:akarat/features/assistant/assistant_stream.dart';
 import 'package:akarat/features/profile/profile_screen.dart';
 import 'package:akarat/shared/repositories/translation_repository.dart';
+import 'package:akarat/shared/services/preferences.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +21,7 @@ List<StreamEvent> _answer(String _) => [
   {'t': 'done', 'transcript': 't1'},
 ];
 
-const _notAgreed = {'akarat.aiConsent': false};
+const _notAgreed = {'akarat.aiConsent.2': false};
 
 Future<List<Override>> _deps(FakeAdvisorApi advisor, {Map<String, Object> prefs = _notAgreed}) async => [
   ...await TestDeps().overrides(prefs: prefs),
@@ -34,7 +35,7 @@ Future<void> _ask(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
-Future<bool?> _stored() async => (await SharedPreferences.getInstance()).getBool('akarat.aiConsent');
+Future<bool?> _stored() async => (await SharedPreferences.getInstance()).getBool('akarat.aiConsent.2');
 
 void main() {
   testWidgets('the first question asks permission, and "Not now" sends nothing', (tester) async {
@@ -82,11 +83,19 @@ void main() {
     expect(advisor.asked, isEmpty);
   });
 
+  test('a yes to the earlier terms, before voices were heard, does not count', () async {
+    SharedPreferences.setMockInitialValues({'akarat.aiConsent': true});
+    final prefs = Preferences(await SharedPreferences.getInstance());
+    expect(prefs.aiConsent, isFalse);
+    await prefs.setAiConsent(true);
+    expect(prefs.aiConsent, isTrue);
+  });
+
   testWidgets('Profile shows the choice and takes it back', (tester) async {
     await pumpScreen(
       tester,
       const ProfileScreen(),
-      overrides: await TestDeps().overrides(user: fakeUser(), prefs: const {'akarat.aiConsent': true}),
+      overrides: await TestDeps().overrides(user: fakeUser(), prefs: const {'akarat.aiConsent.2': true}),
     );
     await tester.pumpAndSettle();
     final toggle = find.byKey(const Key('settings-ai'));

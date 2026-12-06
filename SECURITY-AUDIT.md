@@ -55,8 +55,12 @@ Findings and what was done; the remaining items are at the end.
 - **Browser.** `Permissions-Policy` allows the microphone (the voice
   conversation and dictation) and geolocation (the "My location" buttons on
   maps) for this site only; the camera stays off. A position is read only on
-  a press and is not stored or sent. Speech is recognised and read aloud by
-  the browser's or phone's own services; no audio reaches our server.
+  a press and is not stored or sent. In a voice conversation the microphone
+  is streamed straight to ElevenLabs' recogniser, which hears Arabic and
+  English at once; `/api/ai/listen` hands the client a single-use token
+  (rate-limited, the key never leaves the server) and no audio reaches our
+  server. Without ElevenLabs the browser's or phone's own recognition is
+  used. Answers are read aloud by ElevenLabs from their text.
 
 **Still open.** Neither assistant has been run against the live model in
 this audit: there was no API key here. `scripts/model-benchmark.mts` and

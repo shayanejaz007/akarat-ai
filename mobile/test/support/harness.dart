@@ -76,7 +76,7 @@ class TestDeps {
   static const seen = {
     'akarat.onboarded': true,
     // Agreed to the AI features, so the advisor answers straight away.
-    'akarat.aiConsent': true,
+    'akarat.aiConsent.2': true,
     'akarat.tour.explore': true,
     'akarat.tour.map': true,
     'akarat.tour.listing': true,

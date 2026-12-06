@@ -3485,6 +3485,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get talkLangSwitch => 'بدّل اللغة التي تتكلّم بها';
 
   @override
+  String get talkBilingual => 'عربي أو إنجليزي';
+
+  @override
+  String get talkBilingualHint => 'احكِ بالعربي أو بالإنجليزي، وأنا بلحقك';
+
+  @override
   String get talkClose => 'إنهاء المحادثة الصوتية';
 
   @override
@@ -3563,11 +3569,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'ليجيبك، يرسل مساعد أكارات ما تكتبه أو تقوله إلى شركة Anthropic، صاحبة نموذج الذكاء الاصطناعي Claude. وتُترجم عناوين إعلاناتك وأوصافها عبر Claude أيضاً.';
 
   @override
-  String get aiConsentVoice =>
-      'وحين يقرأ إجابة بصوت عالٍ، يُرسَل نصّ تلك الإجابة وحده إلى ElevenLabs لتحويله إلى كلام؛ أما سؤالك فلا.';
+  String get aiConsentVoice => 'وحين يقرأ إجابة بصوت عالٍ، يُرسَل نصّ تلك الإجابة إلى ElevenLabs لتحويله إلى كلام.';
 
   @override
-  String get aiConsentSpeech => 'أما صوتك نفسه فلا يصل إلى أيٍّ منهما: خدمة الكلام في هاتفك تحوّله إلى نص أولاً.';
+  String get aiConsentSpeech =>
+      'وحين تتحدّث إليه، يصل صوتك أيضاً إلى ElevenLabs، ما دامت المحادثة مفتوحة فقط، ليُكتب نصاً بالعربية أو الإنجليزية. أكارات لا تسجّله ولا تحتفظ به. والأسئلة المكتوبة لا تُرسل أي صوت.';
 
   @override
   String get aiConsentCare =>

@@ -3429,6 +3429,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get talkLangSwitch => 'Switch the language you speak';
 
   @override
+  String get talkBilingual => 'Arabic or English';
+
+  @override
+  String get talkBilingualHint => 'Speak Arabic or English, I’ll follow you';
+
+  @override
   String get talkClose => 'End voice conversation';
 
   @override
@@ -3505,11 +3511,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiConsentVoice =>
-      'When it reads an answer aloud, only the text of that answer goes to ElevenLabs, to be turned into speech; your question does not.';
+      'When it reads an answer aloud, the text of that answer goes to ElevenLabs, to be turned into speech.';
 
   @override
   String get aiConsentSpeech =>
-      'Your voice itself never goes to either company: your phone\'s own speech service turns it into text first.';
+      'When you talk to it, your voice goes to ElevenLabs too, only while the conversation is open, to be written down in Arabic or English. Akarat does not record or keep it. Typed questions send no audio.';
 
   @override
   String get aiConsentCare =>

@@ -54,6 +54,10 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
   double _max = double.negativeInfinity;
   int _session = 0;
 
+  /// Whether listening has started once, so it is known whether there is a
+  /// language to choose (bilingual listening needs none).
+  bool _known = false;
+
   @override
   void initState() {
     super.initState();
@@ -73,7 +77,7 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
   @override
   void dispose() {
     _session++;
-    unawaited(_speech.cancel());
+    unawaited(_speech.close());
     _edit.dispose();
     super.dispose();
   }
@@ -92,8 +96,11 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
     });
     final ready = await _speech.prepare();
     if (!mounted || session != _session) return;
+    setState(() => _known = true);
     if (!ready) return _fail(_speech.lastFailure ?? SpeechFailure.unavailable);
-    final locale = pickSpeechLocale(await _speech.localeIds(), _lang);
+    final ids = await _speech.localeIds();
+    // Bilingual listening hears Arabic and English alike: nothing to choose.
+    final locale = _speech.bilingual ? bilingualLocale : pickSpeechLocale(ids, _lang);
     if (!mounted || session != _session) return;
     if (locale == null) {
       setState(() => _noLanguage = true);
@@ -188,15 +195,36 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-              child: SegmentedPill<String>(
-                height: 36,
-                value: _lang,
-                onChanged: (v) => unawaited(_switchLanguage(v)),
-                segments: const [
-                  PillSegment(value: 'en', label: 'English'),
-                  PillSegment(value: 'ar', label: 'العربية'),
-                ],
-              ),
+              child: _speech.bilingual
+                  ? SizedBox(
+                      height: 36,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.translate_rounded, size: 16, color: context.colors.inkMuted),
+                          const SizedBox(width: Space.xs),
+                          Flexible(
+                            child: Text(
+                              context.l10n.talkBilingualHint,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.labelMedium?.copyWith(color: context.colors.inkMuted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : !_known
+                  ? const SizedBox(height: 36)
+                  : SegmentedPill<String>(
+                      height: 36,
+                      value: _lang,
+                      onChanged: (v) => unawaited(_switchLanguage(v)),
+                      segments: const [
+                        PillSegment(value: 'en', label: 'English'),
+                        PillSegment(value: 'ar', label: 'العربية'),
+                      ],
+                    ),
             ),
             Expanded(
               child: AnimatedSwitcher(

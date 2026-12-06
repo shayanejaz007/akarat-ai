@@ -639,7 +639,9 @@
       <div style="display: flex; align-items: flex-end; gap: 8px; padding: 9px 9px 9px 16px;">
         <textarea ref="{{ aiTaRef }}" value="{{ aiInput }}" onChange="{{ onAiInput }}" onKeyDown="{{ onAiKey }}" placeholder="{{ t.aiPlaceholderMore }}" aria-label="{{ t.aiInputLabel }}" rows="1" dir="auto" maxLength="2000" style="flex: 1; min-width: 0; align-self: center; box-sizing: border-box; resize: none; border: none; outline: none; background: transparent; font-family: inherit; font-size: 16px; font-weight: 300; line-height: 1.55; color: var(--ink); padding: 6px 0; min-height: 36px; max-height: 160px; overflow-y: auto;"></textarea>
         <sc-if value="{{ aiMicShown }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ aiMicLangShown }}" hint-placeholder-val="{{ true }}">
           <div data-aimiclang="true" onClick="{{ aiMicLangToggle }}" aria-label="{{ aiMicLangLabel }}" title="{{ aiMicLangLabel }}" style="height: 30px; margin-bottom: 4px; padding: 0 10px; border-radius: 100px; border: 1px solid rgba(var(--ink-rgb),0.12); display: flex; align-items: center; font-size: 12px; font-weight: 400; color: rgba(var(--ink-rgb),0.62); cursor: pointer; flex: none;" style-hover="border-color: rgba(var(--ink-rgb),0.3);">{{ aiMicLangShort }}</div>
+          </sc-if>
           <div onClick="{{ aiMicToggle }}" aria-label="{{ aiMicLabel }}" title="{{ aiMicLabel }}" style="width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; border: 1px solid {{ aiMicEdge }}; background: {{ aiMicBg }}; color: {{ aiMicFg }}; animation: {{ aiMicAnim }}; transition: background 200ms, border-color 200ms, color 200ms;" style-hover="border-color: #007A3D;">
             <span style="width: 17px; height: 17px; background: currentColor; -webkit-mask: url('assets/icons/mic.svg') center/contain no-repeat; mask: url('assets/icons/mic.svg') center/contain no-repeat;"></span>
           </div>
@@ -657,9 +659,21 @@
   <sc-if value="{{ tkOpen }}" hint-placeholder-val="{{ false }}">
   <div data-talk="true" role="dialog" aria-modal="true" aria-labelledby="tk-title" style="position: fixed; inset: 0; z-index: 76; box-sizing: border-box; background: radial-gradient(120% 80% at 50% 32%, #1F2E25 0%, #12140E 72%); color: #F7F2E7; display: flex; flex-direction: column; align-items: center; padding: calc(16px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom)); animation: akFadeIn 200ms ease-out;">
     <div style="width: 100%; max-width: 720px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+      <span style="display: inline-flex; min-height: 40px;">
+      <!-- Bilingual listening hears either language: nothing to choose. The
+           switch is for the browser's own recognition, one at a time. -->
+      <sc-if value="{{ tkBilingual }}" hint-placeholder-val="{{ false }}">
+      <span role="note" aria-label="{{ tkBilingualLabel }}" title="{{ tkBilingualLabel }}" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; box-sizing: border-box; border-radius: 100px; border: 1px solid rgba(247,242,231,0.24); font-size: 13.5px; color: rgba(247,242,231,0.72);">
+        <span style="width: 14px; height: 14px; background: currentColor; -webkit-mask: url('assets/icons/globe.svg') center/contain no-repeat; mask: url('assets/icons/globe.svg') center/contain no-repeat;"></span>
+        <span>{{ tkBilingualName }}</span>
+      </span>
+      </sc-if>
+      <sc-if value="{{ tkLangShown }}" hint-placeholder-val="{{ false }}">
       <span role="button" tabIndex="0" onClick="{{ tkSwitchLang }}" aria-label="{{ tkLangLabel }}" title="{{ tkLangLabel }}" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; box-sizing: border-box; border-radius: 100px; border: 1px solid rgba(247,242,231,0.24); font-size: 13.5px; cursor: pointer; color: rgba(247,242,231,0.9);" style-hover="border-color: #F7F2E7;">
         <span style="width: 14px; height: 14px; background: currentColor; -webkit-mask: url('assets/icons/globe.svg') center/contain no-repeat; mask: url('assets/icons/globe.svg') center/contain no-repeat;"></span>
         <span>{{ tkLangName }}</span>
+      </span>
+      </sc-if>
       </span>
       <span data-tkclose="true" role="button" tabIndex="0" onClick="{{ tkClose }}" aria-label="{{ tkCloseLabel }}" title="{{ tkCloseLabel }}" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(247,242,231,0.24); display: flex; align-items: center; justify-content: center; cursor: pointer; color: rgba(247,242,231,0.9);" style-hover="border-color: #F7F2E7;">
         <span style="width: 15px; height: 15px; background: currentColor; -webkit-mask: url('assets/icons/close.svg') center/contain no-repeat; mask: url('assets/icons/close.svg') center/contain no-repeat;"></span>
@@ -707,10 +721,18 @@
       <div id="vo-hint" style="margin-top: 6px; font-size: 13.5px; font-weight: 300; color: rgba(var(--ink-rgb),0.66); line-height: 1.55; max-width: 300px;">{{ voHint }}</div>
       <div style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 14px; font-size: 12.5px; color: rgba(var(--ink-rgb),0.64);">
         <span dir="ltr" aria-label="{{ voClockLabel }}" style="font-variant-numeric: tabular-nums; min-width: 34px;">{{ voClock }}</span>
+        <sc-if value="{{ voBilingual }}" hint-placeholder-val="{{ false }}">
+        <span style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; box-sizing: border-box; border-radius: 100px; border: 1px solid rgba(var(--ink-rgb),0.14); color: rgba(var(--ink-rgb),0.64);">
+          <span style="width: 13px; height: 13px; background: currentColor; -webkit-mask: url('assets/icons/globe.svg') center/contain no-repeat; mask: url('assets/icons/globe.svg') center/contain no-repeat;"></span>
+          <span>{{ voBilingualName }}</span>
+        </span>
+        </sc-if>
+        <sc-if value="{{ voLangShown }}" hint-placeholder-val="{{ false }}">
         <span onClick="{{ voSwitchLang }}" aria-label="{{ voLangLabel }}" title="{{ voLangLabel }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; box-sizing: border-box; border-radius: 100px; border: 1px solid rgba(var(--ink-rgb),0.14); cursor: pointer; color: rgba(var(--ink-rgb),0.74);" style-hover="border-color: #007A3D; color: var(--green-text);">
           <span style="width: 13px; height: 13px; background: currentColor; -webkit-mask: url('assets/icons/globe.svg') center/contain no-repeat; mask: url('assets/icons/globe.svg') center/contain no-repeat;"></span>
           <span>{{ voLangName }}</span>
         </span>
+        </sc-if>
       </div>
       <div style="display: flex; gap: 10px; width: 100%; margin-top: 22px;">
         <div onClick="{{ voCancel }}" style="flex: 1; min-height: 48px; border-radius: 100px; border: 1px solid rgba(var(--ink-rgb),0.16); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 400; color: var(--ink); cursor: pointer;" style-hover="background: rgba(var(--ink-rgb),0.04);">{{ voCancelText }}</div>
@@ -2092,7 +2114,9 @@
               <div onClick="{{ aiMicToggle }}" aria-label="{{ aiMicLabel }}" title="{{ aiMicLabel }}" style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; border: 1px solid {{ aiMicEdge }}; background: {{ aiMicBg }}; color: {{ aiMicFg }}; animation: {{ aiMicAnim }}; transition: background 200ms, border-color 200ms, color 200ms;" style-hover="border-color: #007A3D;">
                 <span style="width: 18px; height: 18px; background: currentColor; -webkit-mask: url('assets/icons/mic.svg') center/contain no-repeat; mask: url('assets/icons/mic.svg') center/contain no-repeat;"></span>
               </div>
+              <sc-if value="{{ aiMicLangShown }}" hint-placeholder-val="{{ true }}">
               <div onClick="{{ aiMicLangToggle }}" aria-label="{{ aiMicLangLabel }}" title="{{ aiMicLangLabel }}" style="height: 30px; padding: 0 11px; border-radius: 100px; border: 1px solid rgba(var(--ink-rgb),0.12); display: flex; align-items: center; font-size: 12px; font-weight: 400; color: rgba(var(--ink-rgb),0.62); cursor: pointer; flex: none;" style-hover="border-color: rgba(var(--ink-rgb),0.3);">{{ aiMicLangShort }}</div>
+              </sc-if>
             </sc-if>
             <span aria-live="polite" style="flex: 1; min-width: 0; font-size: 12.5px; font-weight: 300; color: {{ aiHintFg }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ aiHint }}</span>
             <div onClick="{{ aiSendOrStop }}" aria-label="{{ aiSendLabel }}" title="{{ aiSendLabel }}" style="width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer; background: {{ aiSendBg }}; color: #FFFFFF; transition: background 200ms, transform 160ms;" style-hover="background: {{ aiSendHover }};">
@@ -3532,6 +3556,7 @@ const AI_TEXT = {
       done: 'Done', cancel: 'Cancel',
       lang: l => (l === 'ar' ? 'Arabic' : 'English'),
       langLabel: l => `Speaking ${l === 'ar' ? 'Arabic' : 'English'}. Tap to switch to ${l === 'ar' ? 'English' : 'Arabic'}.`,
+      bilingual: 'Arabic or English',
       clock: (m, sec) => `${m} min ${sec} s`
     },
     talk: {
@@ -3543,6 +3568,8 @@ const AI_TEXT = {
       orb: { listening: 'Send what I said', hearing: 'Send what I said', finishing: 'One moment', thinking: 'Thinking', speaking: 'Interrupt and speak', paused: 'Start speaking' },
       lang: l => (l === 'ar' ? 'I’m speaking Arabic' : 'I’m speaking English'),
       langLabel: l => `Listening for ${l === 'ar' ? 'Arabic' : 'English'}. Tap to switch to ${l === 'ar' ? 'English' : 'Arabic'}.`,
+      bilingual: 'Arabic or English',
+      bilingualLabel: 'Speak Arabic or English, I’ll follow you',
       close: 'End voice conversation',
       kept: 'Everything said here is also written in the chat, with the listings.',
       noVoice: 'This device has no voice for this language, so the answer is written here instead.',
@@ -3555,7 +3582,7 @@ const AI_TEXT = {
       'not-allowed': 'Microphone access is blocked. Allow it for this site in your browser settings, then try again.',
       'no-speech': 'I didn’t catch anything. Tap the microphone and try again.',
       'audio-capture': 'No microphone was found.',
-      network: 'Your browser’s speech service couldn’t be reached. Check your connection.',
+      network: 'The speech service couldn’t be reached. Check your connection.',
       'language-not-supported': 'This browser can’t recognise that language. Switch the voice language, or type instead.',
       other: 'Voice input stopped. Try again.'
     },
@@ -3653,6 +3680,7 @@ const AI_TEXT = {
       done: 'تم', cancel: 'إلغاء',
       lang: l => (l === 'ar' ? 'العربية' : 'الإنجليزية'),
       langLabel: l => `لغة الكلام: ${l === 'ar' ? 'العربية' : 'الإنجليزية'}. اضغط للتبديل إلى ${l === 'ar' ? 'الإنجليزية' : 'العربية'}.`,
+      bilingual: 'عربي أو إنجليزي',
       clock: (m, sec) => `${m} دقيقة و${sec} ثانية`
     },
     talk: {
@@ -3664,6 +3692,8 @@ const AI_TEXT = {
       orb: { listening: 'أرسل ما قلته', hearing: 'أرسل ما قلته', finishing: 'لحظة', thinking: 'أفكّر', speaking: 'قاطِع وتكلّم', paused: 'ابدأ الكلام' },
       lang: l => (l === 'ar' ? 'أتكلّم العربية' : 'أتكلّم الإنجليزية'),
       langLabel: l => `أستمع إلى ${l === 'ar' ? 'العربية' : 'الإنجليزية'}. اضغط للتبديل إلى ${l === 'ar' ? 'الإنجليزية' : 'العربية'}.`,
+      bilingual: 'عربي أو إنجليزي',
+      bilingualLabel: 'احكِ بالعربي أو بالإنجليزي، وأنا بلحقك',
       close: 'إنهاء المحادثة الصوتية',
       kept: 'كل ما يُقال هنا مكتوب أيضاً في المحادثة، مع الإعلانات.',
       noVoice: 'لا يوجد في هذا الجهاز صوت لهذه اللغة، لذلك الجواب مكتوب هنا.',
@@ -3676,7 +3706,7 @@ const AI_TEXT = {
       'not-allowed': 'الوصول للميكروفون مرفوض. اسمح به لهذا الموقع من إعدادات المتصفح ثم حاول مرة ثانية.',
       'no-speech': 'ما سمعت شي. اضغط الميكروفون وجرّب مرة ثانية.',
       'audio-capture': 'ما في ميكروفون متصل.',
-      network: 'تعذّر الوصول لخدمة التعرّف على الصوت في المتصفح. تأكد من الاتصال.',
+      network: 'تعذّر الوصول لخدمة التعرّف على الصوت. تأكد من الاتصال.',
       'language-not-supported': 'المتصفح لا يتعرّف على هذه اللغة. غيّر لغة الصوت أو اكتب سؤالك.',
       other: 'توقف الإدخال الصوتي. حاول مرة ثانية.'
     },
@@ -4411,7 +4441,7 @@ class Component extends DCLogic {
     // server remembers it by, and the composer, criteria and microphone.
     // aiMicLang null means "the interface language".
     aiThread: [], aiTranscript: null, aiBusy: false, aiInput: '', aiCriteria: null,
-    aiCriteriaOpen: true, aiStepsOpen: {}, aiMic: 'idle', aiMicLang: null, aiNote: '', aiCopied: false,
+    aiCriteriaOpen: true, aiStepsOpen: {}, aiMic: 'idle', aiMicLang: null, aiBilingual: false, aiNote: '', aiCopied: false,
     // The dictation sheet: { target: 'ai' | 'sv', state, lang, secs } while open.
     vo: null,
     menuOpen: false, authPrompt: false, rollId: null,
@@ -4726,6 +4756,12 @@ class Component extends DCLogic {
     // before opening a listing and coming back) is picked up where it was.
     import('./lib/advisor-client.js').then(m => {
       this.ADV = m;
+      // Whether voice hears Arabic and English at once: then there is no
+      // language to choose beside the microphone.
+      if (m.listenSupported()) {
+        fetch('/api/ai/listen').then(r => (r.ok ? r.json() : null))
+          .then(j => { if (j && j.available) this.setState({ aiBilingual: true }); }).catch(() => {});
+      }
       const saved = m.loadThread();
       if (saved && !this.state.aiThread.length) {
         this.setState({
@@ -9364,10 +9400,16 @@ class Component extends DCLogic {
   tkStart() {
     const AT = AI_TEXT[this.state.lang === 'ar' ? 'ar' : 'en'];
     if (!this.ADV || this.state.tk) return;
-    if (!this.ADV.voiceSupported()) { this.aiNotify(AT.voice.unsupported); return; }
+    if (!this.ADV.voiceSupported() && !this.ADV.listenSupported()) { this.aiNotify(AT.voice.unsupported); return; }
     if (this.state.aiBusy) { this.aiNotify(AT.talk.busy); return; }
     if (!this._tkVo) {
-      this._tkVo = this.ADV.createVoice({
+      // Arabic and English at once when the site can (no language to
+      // choose), else the browser's own recognition, one at a time.
+      this._tkVo = this.ADV.createListener({
+        onMode: mode => {
+          const tk = this.state.tk;
+          this.setState({ aiBilingual: mode === 'cloud', ...(tk ? { tk: { ...tk, bilingual: mode === 'cloud' } } : {}) });
+        },
         // A turn ends on a pause the way it does between people: about a
         // second, longer mid-thought (endOfTurnPause).
         silenceMs: 'turn', noSpeechMs: 12000,
@@ -9415,7 +9457,9 @@ class Component extends DCLogic {
     const lang = this.state.aiMicLang || this.state.lang;
     this._tkFrom = document.activeElement;
     this._tkRun = (this._tkRun || 0) + 1;
-    this.setState({ tk: { state: 'listening', lang, heard: '', reply: '', note: '' }, aiNote: '' }, () => {
+    // null until it is known which recogniser listens: no switch, no hint.
+    const bilingual = this._tkVo.mode ? this._tkVo.bilingual : null;
+    this.setState({ tk: { state: 'listening', lang, bilingual, heard: '', reply: '', note: '' }, aiNote: '' }, () => {
       const orb = document.querySelector('[data-tkorb]');
       if (orb) orb.focus();
     });
@@ -9447,7 +9491,10 @@ class Component extends DCLogic {
     const run = this._tkRun = (this._tkRun || 0) + 1;
     const T = AI_TEXT[this.state.lang === 'ar' ? 'ar' : 'en'].talk;
     this.tkHush();
-    this.setState({ tk: { ...tk, state: 'thinking', heard: text, reply: '', note: '' } });
+    // Bilingual: the conversation goes on in the language just spoken.
+    const spoken = tk.bilingual && (text.match(/\p{L}/gu) || []).length >= 4
+      ? (this.ADV.arabicShare(text) > 0.3 ? 'ar' : 'en') : tk.lang;
+    this.setState({ tk: { ...tk, lang: spoken, state: 'thinking', heard: text, reply: '', note: '' } });
     const moved = () => !this.state.tk || run !== this._tkRun;
     // An answer that was cut in on is still being written into the chat:
     // the next question waits for it, so the advisor remembers both.
@@ -9555,7 +9602,8 @@ class Component extends DCLogic {
   tkClose() {
     if (!this.state.tk) return;
     this._tkRun = (this._tkRun || 0) + 1;
-    if (this._tkVo) this._tkVo.cancel();
+    // Lets go of the microphone and the listening session.
+    if (this._tkVo) this._tkVo.close();
     this.tkHush();
     try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch { /* older Safari */ }
     this.setState({ tk: null }, () => {
@@ -9577,6 +9625,10 @@ class Component extends DCLogic {
       tkHint: T.hint[tk.state] || '',
       tkOrbLabel: T.orb[tk.state] || T.orb.paused,
       tkOrb: () => this.tkOrb(),
+      tkBilingual: tk.bilingual === true,
+      tkBilingualName: T.bilingual,
+      tkBilingualLabel: T.bilingualLabel,
+      tkLangShown: tk.bilingual === false,
       tkLangName: T.lang(tk.lang),
       tkLangLabel: T.langLabel(tk.lang),
       tkSwitchLang: () => this.tkSwitchLang(),
@@ -9623,10 +9675,13 @@ class Component extends DCLogic {
     const T = this.voTarget(target);
     const note = t => T.notify(t);
     if (!this.ADV) return;
-    if (!this.ADV.voiceSupported()) { note(AT.voice.unsupported); return; }
+    if (!this.ADV.voiceSupported() && !this.ADV.listenSupported()) { note(AT.voice.unsupported); return; }
     if (this._vo && this._vo.listening) { this._vo.done(); return; }
     if (!this._vo) {
-      this._vo = this.ADV.createVoice({
+      this._vo = this.ADV.createListener({
+        onMode: mode => {
+          if (this.state.vo) this.setState({ vo: { ...this.state.vo, bilingual: mode === 'cloud' } });
+        },
         onState: st => {
           if (st === 'idle') this.voClose();
           else if (this.state.vo) this.setState({ vo: { ...this.state.vo, state: st } });
@@ -9649,7 +9704,8 @@ class Component extends DCLogic {
     this._voTick = setInterval(() => {
       if (this.state.vo) this.setState({ vo: { ...this.state.vo, secs: Math.floor((Date.now() - t0) / 1000) } });
     }, 1000);
-    this.setState({ vo: { target, state: 'listening', lang, secs: 0 }, aiNote: '', svNote: '' }, () => {
+    const bilingual = this._vo.mode ? this._vo.bilingual : null;
+    this.setState({ vo: { target, state: 'listening', lang, bilingual, secs: 0 }, aiNote: '', svNote: '' }, () => {
       // Focus moves into the sheet, onto Done: Enter or Space finishes.
       const done = document.querySelector('[data-vodone]');
       if (done) done.focus();
@@ -9660,6 +9716,8 @@ class Component extends DCLogic {
   voClose() {
     clearInterval(this._voTick);
     this._voTick = null;
+    // Lets go of the microphone and the listening session.
+    if (this._vo && !this._vo.listening) this._vo.close();
     if (!this.state.vo) return;
     this.setState({ vo: null }, () => {
       const back = this._voFrom;
@@ -9722,6 +9780,9 @@ class Component extends DCLogic {
       voHint: vo.state === 'finishing' ? D.finishing : D.hint,
       voClock: `${m}:${String(sec).padStart(2, '0')}`,
       voClockLabel: D.clock(m, sec),
+      voBilingual: vo.bilingual === true,
+      voBilingualName: D.bilingual,
+      voLangShown: vo.bilingual === false,
       voLangName: D.lang(vo.lang),
       voLangLabel: D.langLabel(vo.lang),
       voCancelText: D.cancel,
@@ -9825,7 +9886,9 @@ class Component extends DCLogic {
       aiSendBg: s.aiBusy ? 'var(--inverse)' : canSend ? '#007A3D' : 'rgba(var(--ink-rgb),0.2)',
       aiSendHover: s.aiBusy || canSend ? '#CE1126' : 'rgba(var(--ink-rgb),0.2)',
       aiComposerEdge: listening ? 'rgba(206,17,38,0.45)' : 'rgba(var(--ink-rgb),0.12)',
-      aiMicShown: !!(this.ADV && this.ADV.voiceSupported()),
+      aiMicShown: !!(this.ADV && (this.ADV.voiceSupported() || this.ADV.listenSupported())),
+      // Bilingual listening needs no language chosen beside the microphone.
+      aiMicLangShown: !s.aiBilingual,
       aiMicToggle: () => this.aiMicToggle(),
       aiMicLabel: listening ? AT.micStop : AT.mic,
       aiMicEdge: listening ? '#CE1126' : 'rgba(var(--ink-rgb),0.14)',
@@ -10611,7 +10674,7 @@ class Component extends DCLogic {
       svOnDesc: e => this.svSet({ description: e.target.value.slice(0, 4000) }),
       svDescRef: this._svDescRef,
       svDescCount: `${(f ? f.description.length : 0).toLocaleString(ar ? 'ar-JO' : 'en-US')} / ${(4000).toLocaleString(ar ? 'ar-JO' : 'en-US')}`,
-      svMicShown: !!(this.ADV && this.ADV.voiceSupported()),
+      svMicShown: !!(this.ADV && (this.ADV.voiceSupported() || this.ADV.listenSupported())),
       svMic: () => this.voStart('sv'),
       svMicLabel: listening ? T.dictateStop : T.dictate,
       svMicBg: listening ? '#CE1126' : 'var(--surface)',

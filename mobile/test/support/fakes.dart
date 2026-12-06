@@ -589,8 +589,14 @@ class FakeSpeaker implements Speaker {
 
 /// A speech recogniser the test speaks through.
 class FakeSpeechService implements SpeechService {
-  FakeSpeechService({this.ready = true, this.failure, this.locales = const ['en_US', 'ar_JO']});
+  FakeSpeechService({this.ready = true, this.failure, this.locales = const ['en_US', 'ar_JO'], this.bilingual = false});
   final bool ready;
+
+  @override
+  final bool bilingual;
+
+  /// How many times a screen let go of the microphone.
+  int closed = 0;
   final SpeechFailure? failure;
   final List<String> locales;
   final listenedIn = <String>[];
@@ -641,4 +647,7 @@ class FakeSpeechService implements SpeechService {
 
   @override
   Future<void> cancel() async {}
+
+  @override
+  Future<void> close() async => closed++;
 }

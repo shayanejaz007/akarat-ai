@@ -31,9 +31,13 @@ class Preferences {
   bool get onboarded => _prefs.getBool(_onboarded) ?? false;
 
   /// Whether the reader agreed to the AI features sharing what they ask with
-  /// the AI companies behind them (ai_consent.dart).
-  bool get aiConsent => _prefs.getBool('akarat.aiConsent') ?? false;
-  Future<void> setAiConsent(bool agreed) => _prefs.setBool('akarat.aiConsent', agreed);
+  /// the AI companies behind them (ai_consent.dart). The key carries the
+  /// version of what they agreed to: when what is shared changes (version 2:
+  /// a voice conversation sends the reader's voice to ElevenLabs), everyone
+  /// is asked again.
+  static const aiConsentKey = 'akarat.aiConsent.2';
+  bool get aiConsent => _prefs.getBool(aiConsentKey) ?? false;
+  Future<void> setAiConsent(bool agreed) => _prefs.setBool(aiConsentKey, agreed);
 
   /// A random id for this install, made on first use. Counts the app in the
   /// admin panel's "on Akarat.ai right now" and de-duplicates listing views;

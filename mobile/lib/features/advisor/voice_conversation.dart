@@ -25,6 +25,11 @@ enum _Talk { starting, listening, thinking, speaking, paused }
 /// Talking with the advisor: the reader speaks, a pause sends it, the answer
 /// is read aloud, and the microphone opens again.
 ///
+/// The reader speaks Arabic or English, or both, without saying which:
+/// [SpeechService.bilingual] listening hears either, and the answer comes
+/// back in the language they spoke. Only when the phone's own recognition
+/// stands in (one language at a time) is there a language switch.
+///
 /// Each turn goes through [AdvisorController.send] like a typed one, so the
 /// chat behind this screen holds everything said, with the listings. The
 /// microphone stays open while the answer is read, so the reader can cut in
@@ -44,6 +49,9 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
   late SpeechService _speech;
   late Speaker _speaker;
   _Talk _state = _Talk.starting;
+
+  /// The language the reader is speaking: chosen with the switch, or, when
+  /// listening is bilingual, the one they last spoke.
   String? _langOrNull;
   String get _lang => _langOrNull ?? 'en';
   String _heard = '';
@@ -73,6 +81,10 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
   Timer? _duckTimer;
   bool _ducked = false;
 
+  /// Whether listening has started once, so it is known whether there is a
+  /// language to choose (bilingual listening needs none).
+  bool _known = false;
+
   /// Bumped whenever the conversation moves on, so a late callback from an
   /// earlier turn changes nothing.
   int _session = 0;
@@ -101,7 +113,7 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
     _session++;
     _endTimer?.cancel();
     _duckTimer?.cancel();
-    unawaited(_speech.cancel());
+    unawaited(_speech.close());
     _hush();
     super.dispose();
   }
@@ -130,11 +142,14 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
   }
 
   /// The reader has said something: a pause after it ends their turn, about
-  /// a second, longer when they stopped mid-thought.
+  /// a second, longer when they stopped mid-thought. Bilingual listening
+  /// ends the turn itself when the recogniser hears the pause; this is the
+  /// fallback, so it waits longer (its words arrive about once a second).
   void _expectEnd(int session) {
     _endTimer?.cancel();
     if (_heard.trim().isEmpty) return;
-    _endTimer = Timer(endOfTurnPause(_heard), () {
+    final wait = endOfTurnPause(_heard) + (_speech.bilingual ? const Duration(milliseconds: 1600) : Duration.zero);
+    _endTimer = Timer(wait, () {
       if (mounted && session == _session && _state == _Talk.listening) unawaited(_ask());
     });
   }
@@ -171,7 +186,7 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
       // first, and give the recogniser a moment before it opens again.
       _echo = null;
       await _speech.cancel();
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (!_speech.bilingual) await Future<void>.delayed(const Duration(milliseconds: 250));
       if (!mounted || session != _session) return;
     }
     setState(() {
@@ -183,8 +198,10 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
     });
     final ready = await _speech.prepare();
     if (!mounted || session != _session) return;
+    _known = true;
     if (!ready) return _pause(_failureText(_speech.lastFailure ?? SpeechFailure.unavailable));
-    final locale = pickSpeechLocale(await _speech.localeIds(), _lang);
+    final ids = await _speech.localeIds();
+    final locale = _speech.bilingual ? bilingualLocale : pickSpeechLocale(ids, _lang);
     if (!mounted || session != _session) return;
     if (locale == null) return _pause(context.l10n.voiceNoArabic);
     _locale = locale;
@@ -309,6 +326,10 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
     final text = _heard.trim();
     if (text.isEmpty) return _pause();
     final session = ++_session;
+    // Bilingual: the conversation goes on in the language just spoken.
+    if (_speech.bilingual && RegExp(r'\p{L}', unicode: true).allMatches(text).length >= 4) {
+      _langOrNull = arabicShare(text) > 0.3 ? 'ar' : 'en';
+    }
     final l = context.l10n;
     final uiLang = context.lang;
     _echo = null;
@@ -451,25 +472,55 @@ class _VoiceConversationState extends ConsumerState<VoiceConversation> {
                       Expanded(
                         child: Align(
                           alignment: AlignmentDirectional.centerStart,
-                          child: Tooltip(
-                            message: l.talkLangSwitch,
-                            child: OutlinedButton.icon(
-                              onPressed: _switchLang,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: _cream,
-                                backgroundColor: Colors.transparent,
-                                side: edge,
-                                shape: const StadiumBorder(),
-                                minimumSize: const Size(0, 44),
-                              ),
-                              icon: const Icon(Icons.language_rounded, size: 18),
-                              label: Text(
-                                _lang == 'ar' ? l.talkLangAr : l.talkLangEn,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
+                          child: _speech.bilingual
+                              ? Semantics(
+                                  label: l.talkBilingualHint,
+                                  excludeSemantics: true,
+                                  child: Container(
+                                    constraints: const BoxConstraints(minHeight: 44),
+                                    padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+                                    decoration: BoxDecoration(
+                                      border: Border.fromBorderSide(edge),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.translate_rounded, size: 18, color: soft),
+                                        const SizedBox(width: Space.xs),
+                                        Flexible(
+                                          child: Text(
+                                            l.talkBilingual,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: context.text.labelLarge?.copyWith(color: soft),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : !_known
+                              ? const SizedBox(height: 44)
+                              : Tooltip(
+                                  message: l.talkLangSwitch,
+                                  child: OutlinedButton.icon(
+                                    onPressed: _switchLang,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: _cream,
+                                      backgroundColor: Colors.transparent,
+                                      side: edge,
+                                      shape: const StadiumBorder(),
+                                      minimumSize: const Size(0, 44),
+                                    ),
+                                    icon: const Icon(Icons.language_rounded, size: 18),
+                                    label: Text(
+                                      _lang == 'ar' ? l.talkLangAr : l.talkLangEn,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                       const SizedBox(width: Space.sm),

@@ -7,7 +7,7 @@ Searching, the map, listings, Property AI and services work without an account. 
 Sign in with Apple is offered on the sign-in screen next to Google.
 
 AI FEATURES (guideline 5.1.2(i))
-Before anything is sent to a third-party AI service, the app shows a permission sheet naming Anthropic (Claude) and ElevenLabs and what each receives. "Not now" sends nothing. Agreeing can be undone in Profile > Settings > AI features. To see the sheet: open the AI Search tab and tap one of the sample questions. Voice: tap the microphone in AI Search; speech is recognised by Apple's speech service, and answers are read aloud with ElevenLabs.
+Before anything is sent to a third-party AI service, the app shows a permission sheet naming Anthropic (Claude) and ElevenLabs and what each receives. "Not now" sends nothing. Agreeing can be undone in Profile > Settings > AI features. To see the sheet: open the AI Search tab and tap one of the sample questions. Voice: tap the microphone in AI Search and speak Arabic or English (no language to choose); ElevenLabs writes down what is said and reads the answers aloud. The permission sheet says so. If ElevenLabs is unavailable, Apple's speech service recognises speech instead.
 
 ACCOUNT DELETION (guideline 5.1.1(v))
 Profile > Delete account. It deletes the account, its listings, photos and saved items at once, and revokes Sign in with Apple.

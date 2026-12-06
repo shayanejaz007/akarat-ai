@@ -237,6 +237,48 @@ void main() {
       expect(speaker.said.single, (text: 'لقيتلك فيلتين بدابوق. بدك أرخص؟', lang: 'ar'));
     });
 
+    testWidgets('bilingual listening: no language to choose, and the answer follows the language spoken', (
+      tester,
+    ) async {
+      final api = FakeAdvisorApi(_answer);
+      final speech = FakeSpeechService(bilingual: true);
+      final speaker = FakeSpeaker()..hold = Completer<void>();
+      await pumpScreen(tester, const VoiceConversation(), overrides: await _deps(api, speech, speaker));
+      await step(tester);
+      expect(find.text('I’m speaking English'), findsNothing);
+      expect(find.text('I’m speaking Arabic'), findsNothing);
+      expect(find.text('Arabic or English'), findsOneWidget);
+      expect(speech.listenedIn, [bilingualLocale]);
+
+      speech.say('بدي فيلا بدابوق', done: true);
+      await step(tester);
+      expect(speaker.said.single, (text: 'لقيتلك فيلتين بدابوق. بدك أرخص؟', lang: 'ar'));
+      speaker.hold!.complete();
+      await step(tester);
+
+      // Then English, with nothing switched.
+      speaker.hold = Completer<void>();
+      speech.say('and in Abdoun?', done: true);
+      await step(tester);
+      expect(speaker.said.last, (text: 'I found two villas in Dabouq. Do you want something cheaper?', lang: 'en'));
+      expect(speech.listenedIn.toSet(), {bilingualLocale});
+      speaker.hold!.complete();
+      await step(tester);
+    });
+
+    testWidgets('closing the conversation lets go of the microphone', (tester) async {
+      final speech = FakeSpeechService(bilingual: true);
+      await pumpScreen(
+        tester,
+        const VoiceConversation(),
+        overrides: await _deps(FakeAdvisorApi(_answer), speech, FakeSpeaker()),
+      );
+      await step(tester);
+      await tester.tap(find.byTooltip('End voice conversation'));
+      await step(tester);
+      expect(speech.closed, 1);
+    });
+
     testWidgets('a phone with no voice for the language shows the answer and waits', (tester) async {
       final api = FakeAdvisorApi(_answer);
       final speech = FakeSpeechService();

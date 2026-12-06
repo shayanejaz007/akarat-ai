@@ -570,19 +570,19 @@ the search and the click. Outside listings never show the portal's photos;
 the card names the site and links to the ad instead. A licensed feed slots in
 through the adapter in `app/api/ai/search/route.ts`.
 
-**Voice needs a browser with speech recognition.** Chrome, Edge, Safari and
-Samsung Internet have it; Firefox and most in-app browsers (Instagram,
-Facebook) do not, and there the microphone is simply not shown. Recognition
-runs in the browser's own speech service (Google's in Chrome, Apple's in
-Safari); no audio reaches our server. A server-side transcriber would cover
-the rest, but needs a second provider account and key.
-
-**The recogniser has to be told the language.** Neither the browser nor the
-phone detects Arabic or English by itself, so the conversation starts in the
-interface language and a button at the top switches it. The answer's voice
-follows the answer's language. Reading aloud uses the voices the device has:
-one with no Arabic voice shows the Arabic answer as text and says so. A
-neural voice of our own would need a text-to-speech provider and key.
+**Voice listens in Arabic and English at once.** With `ELEVENLABS_API_KEY`
+set, the voice conversation and dictation stream the microphone to
+ElevenLabs' realtime recogniser (Scribe, `scribe_v2_realtime`;
+`ELEVENLABS_STT_MODEL` picks another), which hears Jordanian Arabic and
+English together, so nobody chooses a language and the conversation follows
+whichever they speak. `/api/ai/listen` mints a single-use token for one
+session per conversation; the audio goes from the browser or phone straight
+to ElevenLabs, never through our server. This works in every browser with a
+microphone, Firefox included. Without the key, or if ElevenLabs refuses, the
+browser's or phone's own recognition takes over, one language at a time,
+with a button to switch it; browsers without recognition (Firefox, most
+in-app browsers) then show no microphone. ElevenLabs bills recognition by
+the minute the conversation is open.
 
 **The advisor has 60 seconds.** That is the function limit on every Vercel
 plan. It stops researching at about 38 seconds and finishes the answer with

@@ -6314,6 +6314,18 @@ abstract class AppLocalizations {
   /// **'Switch the language you speak'**
   String get talkLangSwitch;
 
+  /// No description provided for @talkBilingual.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic or English'**
+  String get talkBilingual;
+
+  /// No description provided for @talkBilingualHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak Arabic or English, I’ll follow you'**
+  String get talkBilingualHint;
+
   /// No description provided for @talkClose.
   ///
   /// In en, this message translates to:
@@ -6437,13 +6449,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiConsentVoice.
   ///
   /// In en, this message translates to:
-  /// **'When it reads an answer aloud, only the text of that answer goes to ElevenLabs, to be turned into speech; your question does not.'**
+  /// **'When it reads an answer aloud, the text of that answer goes to ElevenLabs, to be turned into speech.'**
   String get aiConsentVoice;
 
   /// No description provided for @aiConsentSpeech.
   ///
   /// In en, this message translates to:
-  /// **'Your voice itself never goes to either company: your phone\'s own speech service turns it into text first.'**
+  /// **'When you talk to it, your voice goes to ElevenLabs too, only while the conversation is open, to be written down in Arabic or English. Akarat does not record or keep it. Typed questions send no audio.'**
   String get aiConsentSpeech;
 
   /// No description provided for @aiConsentCare.

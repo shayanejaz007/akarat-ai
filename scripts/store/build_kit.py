@@ -24,8 +24,8 @@ STORE = ROOT / "store" / "app-store"
 FONTS = ROOT / "mobile" / "assets" / "fonts"
 CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe"
 
-VERSION = "1.0.8"
-BUILD = "9"
+VERSION = "1.0.9"
+BUILD = "10"
 BUNDLE = "ai.akarat.app"
 SITE = "https://www.akarat.ai"
 
@@ -73,7 +73,7 @@ YOUR DATA, YOUR CHOICE
 Property AI asks your permission before anything you ask is shared with the AI services behind it, and you can switch it off at any time in Profile. You can delete your account from inside the app.
 
 Akarat.ai works in Arabic and English.""",
-        "whats_new": "Property AI now asks your permission before it shares anything with the AI services behind it, and you can switch it off in Profile. Every sheet now opens fully above the tab bar, a Jordanian Arabic voice reads Property AI's answers, and saved homes can be compared side by side.",
+        "whats_new": "Talk to Property AI in Arabic or English without choosing a language: it follows whichever you speak, even mid-sentence. Answers start sooner and are read as they are written, and you can cut in just by talking. Property AI asks your permission again, because your voice now goes to ElevenLabs to be written down.",
         "support_url": f"{SITE}/en/support",
         "marketing_url": SITE,
         "privacy_url": f"{SITE}/en/privacy",
@@ -116,7 +116,7 @@ Akarat.ai works in Arabic and English.""",
 يطلب مستشار العقارات إذنك قبل مشاركة أي شيء تسأله مع خدمات الذكاء الاصطناعي التي يعمل بها، ويمكنك إيقافه في أي وقت من الملف الشخصي. ويمكنك حذف حسابك من داخل التطبيق.
 
 أكارات يعمل بالعربية والإنجليزية.""",
-        "whats_new": "صار مستشار العقارات يطلب إذنك قبل مشاركة أي شيء مع خدمات الذكاء الاصطناعي التي يعمل بها، ويمكنك إيقافه من الملف الشخصي. وكل النوافذ السفلية تظهر الآن كاملة فوق شريط التبويب، وصوت أردني يقرأ إجابات المستشار، ويمكنك المقارنة بين البيوت المحفوظة جنباً إلى جنب.",
+        "whats_new": "احكِ مع مستشار العقارات بالعربي أو بالإنجليزي من غير ما تختار لغة: بيلحقك بأي لغة بتحكيها، حتى لو خلطت بينهم. والإجابات صارت تبدأ أسرع وتنقرأ وهي تنكتب، وبتقدر تقاطعه بس بالكلام. وسيطلب المستشار إذنك من جديد، لأن صوتك صار يصل إلى ElevenLabs ليُكتب نصاً.",
         "support_url": f"{SITE}/ar/support",
         "marketing_url": f"{SITE}/ar",
         "privacy_url": f"{SITE}/ar/privacy",
@@ -165,6 +165,7 @@ PRIVACY = {
         ("Contact Info", "Phone Number", "App Functionality", "Yes", "No", "Phone sign-in (code sent by Twilio); profile; enquiries, bookings and service requests"),
         ("Contact Info", "Physical Address", "App Functionality", "Yes", "No", "Where a requested home service is needed"),
         ("User Content", "Photos or Videos", "App Functionality", "Yes", "No", "Listing photos and video; photos added to a service request"),
+        ("User Content", "Audio Data", "App Functionality", "No", "No", "In a voice conversation with Property AI, the microphone is streamed to ElevenLabs to be written down in Arabic or English; Akarat does not record or keep it, and it is not tied to the account"),
         ("User Content", "Other User Content", "App Functionality", "Yes", "No", "Listings, enquiries, booking and service requests, reports, and questions to Property AI"),
         ("Search History", "Search History", "App Functionality", "Yes", "No", "Questions to Property AI are sent to Anthropic to answer; Akarat keeps no copy"),
         ("Identifiers", "User ID", "App Functionality, Analytics", "Yes", "No", "The account's id"),
@@ -173,10 +174,9 @@ PRIVACY = {
     ],
     "not_collected": [
         ("Location", "The My location button moves the map on the phone; the position is not sent or stored. A listing's pin is the property's location, which the owner chooses, and is declared under User Content."),
-        ("Audio Data", "Speech is turned into text by Apple's speech service on the phone; Akarat never receives audio."),
         ("Health, Financial Info, Contacts, Browsing History, Sensitive Info, Purchases, Diagnostics, Other Data", "Not collected."),
     ],
-    "third_parties": "Anthropic (Claude) writes Property AI's answers and translates listings; ElevenLabs reads answers aloud (it receives only the answer's text). Both are covered by the permission sheet the app shows before the first use, and by the privacy policy.",
+    "third_parties": "Anthropic (Claude) writes Property AI's answers and translates listings; ElevenLabs reads answers aloud (from the answer's text) and, in a voice conversation, writes down what is said, in Arabic or English. Both are covered by the permission sheet the app shows before the first use, and by the privacy policy.",
 }
 
 AGE_RATING = [
@@ -207,7 +207,7 @@ Searching, the map, listings, Property AI and services work without an account. 
 Sign in with Apple is offered on the sign-in screen next to Google.
 
 AI FEATURES (guideline 5.1.2(i))
-Before anything is sent to a third-party AI service, the app shows a permission sheet naming Anthropic (Claude) and ElevenLabs and what each receives. "Not now" sends nothing. Agreeing can be undone in Profile > Settings > AI features. To see the sheet: open the AI Search tab and tap one of the sample questions. Voice: tap the microphone in AI Search; speech is recognised by Apple's speech service, and answers are read aloud with ElevenLabs.
+Before anything is sent to a third-party AI service, the app shows a permission sheet naming Anthropic (Claude) and ElevenLabs and what each receives. "Not now" sends nothing. Agreeing can be undone in Profile > Settings > AI features. To see the sheet: open the AI Search tab and tap one of the sample questions. Voice: tap the microphone in AI Search and speak Arabic or English (no language to choose); ElevenLabs writes down what is said and reads the answers aloud. The permission sheet says so. If ElevenLabs is unavailable, Apple's speech service recognises speech instead.
 
 ACCOUNT DELETION (guideline 5.1.1(v))
 Profile > Delete account. It deletes the account, its listings, photos and saved items at once, and revokes Sign in with Apple.

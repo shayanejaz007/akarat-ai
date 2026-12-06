@@ -9,9 +9,10 @@ import '../../shared/services/preferences.dart';
 
 /// Whether the reader has agreed to the AI features sharing what they ask
 /// with the AI companies behind them: Anthropic (Claude) for the advisor and
-/// listing translation, ElevenLabs for the advisor's voice. App Store
-/// guideline 5.1.2(i) asks for that permission, explicitly, before anything
-/// goes to a third-party AI. Kept on this device; changed in Profile.
+/// listing translation, ElevenLabs for the advisor's voice and for hearing
+/// the reader's in a voice conversation. App Store guideline 5.1.2(i) asks
+/// for that permission, explicitly, before anything goes to a third-party
+/// AI. Kept on this device; changed in Profile.
 final aiConsentProvider = NotifierProvider<AiConsent, bool>(AiConsent.new);
 
 class AiConsent extends Notifier<bool> {
@@ -72,10 +73,7 @@ class AiConsentSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            header: true,
-            child: Text(l.aiConsentTitle, style: context.text.titleLarge),
-          ),
+          Semantics(header: true, child: Text(l.aiConsentTitle, style: context.text.titleLarge)),
           const SizedBox(height: Space.md),
           Flexible(
             child: SingleChildScrollView(

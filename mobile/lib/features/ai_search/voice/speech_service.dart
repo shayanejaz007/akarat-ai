@@ -5,6 +5,11 @@ import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../../../core/networking/api_client.dart';
+import 'cloud_speech.dart';
+
+export 'cloud_speech.dart' show CloudSpeechService, bilingualLocale;
+
 /// Why listening could not start or stopped early.
 enum SpeechFailure {
   /// The reader refused the microphone (or speech recognition on iOS).
@@ -23,10 +28,14 @@ enum SpeechFailure {
   other,
 }
 
-/// On-device speech recognition: Android's recogniser and Apple's Speech
-/// framework. Audio stays with the platform; nothing is recorded or sent by
-/// the app itself.
+/// Speech recognition for the voice screens: [CloudSpeechService], which
+/// hears Arabic and English at once, or [DeviceSpeechService], the phone's
+/// own, one language at a time.
 abstract class SpeechService {
+  /// True when listening hears Arabic and English together: there is no
+  /// language to choose, and [localeIds] offers only [bilingualLocale].
+  bool get bilingual;
+
   /// Asks for the microphone if needed. False when listening is impossible;
   /// [lastFailure] says why.
   Future<bool> prepare();
@@ -50,9 +59,16 @@ abstract class SpeechService {
 
   Future<void> stop();
   Future<void> cancel();
+
+  /// The voice screen has closed: let go of the microphone and any session.
+  Future<void> close();
 }
 
-final speechServiceProvider = Provider<SpeechService>((ref) => DeviceSpeechService());
+final speechServiceProvider = Provider<SpeechService>((ref) {
+  final service = CloudSpeechService(mint: mintFromSite(ref.watch(apiClientProvider)), fallback: DeviceSpeechService());
+  ref.onDispose(() => unawaited(service.close()));
+  return service;
+});
 
 /// The recognition locale for an interface language. Jordanian Arabic first,
 /// then the closest Levantine variants, then any Arabic; US then any English.
@@ -71,8 +87,14 @@ String? pickSpeechLocale(List<String> available, String lang) {
   return any >= 0 ? available[any] : null;
 }
 
+/// On-device speech recognition: Android's recogniser and Apple's Speech
+/// framework. Audio stays with the platform; nothing is recorded or sent by
+/// the app itself.
 class DeviceSpeechService implements SpeechService {
   final _stt = SpeechToText();
+
+  @override
+  bool get bilingual => false;
   SpeechFailure? _failure;
   void Function(SpeechFailure)? _onFailure;
   void Function()? _onDone;
@@ -154,4 +176,7 @@ class DeviceSpeechService implements SpeechService {
 
   @override
   Future<void> cancel() => _stt.cancel();
+
+  @override
+  Future<void> close() => _stt.cancel();
 }

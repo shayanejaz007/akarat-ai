@@ -80,6 +80,17 @@ void main() {
       expect(speech.listenedIn.last, 'ar_JO');
     });
 
+    testWidgets('bilingual listening hears either language: no switch', (tester) async {
+      final speech = FakeSpeechService(bilingual: true);
+      await open(tester, speech);
+      expect(find.text('العربية'), findsNothing);
+      expect(find.text('Speak Arabic or English, I’ll follow you'), findsOneWidget);
+      expect(speech.listenedIn, [bilingualLocale]);
+      speech.say('شقة ثلاث غرف بعبدون', done: true);
+      await tester.pumpAndSettle();
+      expect(find.text('Is this right?'), findsOneWidget);
+    });
+
     testWidgets('no Arabic recogniser on the device is said plainly', (tester) async {
       final speech = FakeSpeechService(locales: const ['en_US']);
       await open(tester, speech);

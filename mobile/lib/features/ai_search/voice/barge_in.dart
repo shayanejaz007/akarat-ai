@@ -239,6 +239,13 @@ Duration endOfTurnPause(String heard) {
   return const Duration(milliseconds: 1000);
 }
 
+/// Whether [heard] stops on a word no sentence ends on ("and", "يعني"):
+/// the speaker is most likely still thinking.
+bool endsMidThought(String heard) {
+  final words = _words(heard);
+  return words.isNotEmpty && _unfinished.contains(_norm(words.last));
+}
+
 /// Words a sentence does not end on.
 final Set<String> _unfinished = {
   for (final w in const [
