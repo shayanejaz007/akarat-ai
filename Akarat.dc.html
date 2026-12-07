@@ -1188,7 +1188,7 @@
                   <sc-if value="{{ f.hasCover }}" hint-placeholder-val="{{ false }}">
                     <img loading="lazy" decoding="async" ref="{{ f.coverRef }}" alt="{{ f.title }}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
                   </sc-if>
-                  <span style="position: absolute; top: 16px; left: 16px; padding: 6px 13px; border-radius: 100px; background: #007A3D; color: #FFFFFF; border: 1px solid rgba(var(--ink-rgb),0.14); font-size: 11px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase;">{{ f.badge }}</span>
+                  <div style="position: absolute; top: 16px; left: 16px; right: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none;"><span style="padding: 6px 13px; border-radius: 100px; background: #007A3D; color: #FFFFFF; border: 1px solid rgba(var(--ink-rgb),0.14); font-size: 11px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase;">{{ f.badge }}</span><sc-if value="{{ f.verified }}" hint-placeholder-val="{{ false }}"><span data-verifiedpill="true" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 100px; background: rgba(255,255,255,0.95); color: #007A3D; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: none; box-shadow: 0 2px 8px rgba(0,0,0,0.16);"><span style="width: 14px; height: 14px; flex: none; background: currentColor; -webkit-mask: url('assets/icons/verified.svg') center/contain no-repeat; mask: url('assets/icons/verified.svg') center/contain no-repeat;"></span>{{ f.verifiedLabel }}</span></sc-if></div>
                   <span style="position: absolute; bottom: 16px; left: 16px; padding: 9px 17px; border-radius: 100px; background: var(--inverse); color: #FFFFFF; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums;">{{ f.price }}</span>
                   <span style="position: absolute; bottom: 20px; right: 16px; font-family: ui-monospace, monospace; font-size: 11px; color: rgba(var(--ink-rgb),0.64);">{{ f.imgLabel }}</span>
                 </div>
@@ -1361,7 +1361,7 @@
           <sc-if value="{{ dCoverIsVideo }}" hint-placeholder-val="{{ false }}">
             <video ref="{{ dCoverVideoRef }}" controls="{{ true }}" playsInline="{{ true }}" preload="metadata" style="width: 100%; height: 100%; object-fit: cover; display: block; background: var(--inverse);"></video>
           </sc-if>
-          <span style="position: absolute; top: 16px; inset-inline-start: 16px; padding: 7px 15px; border-radius: 100px; background: {{ dBadgeBg }}; color: #FFFFFF; font-size: 11.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;">{{ dBadge }}</span>
+          <div style="position: absolute; top: 16px; inset-inline: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none;"><span style="padding: 7px 15px; border-radius: 100px; background: {{ dBadgeBg }}; color: #FFFFFF; font-size: 11.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;">{{ dBadge }}</span><sc-if value="{{ dVerified }}" hint-placeholder-val="{{ false }}"><span data-verifiedpill="true" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 8px; border-radius: 100px; background: rgba(255,255,255,0.95); color: #007A3D; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; box-shadow: 0 2px 10px rgba(0,0,0,0.18);"><span style="width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: url('assets/icons/verified.svg') center/contain no-repeat; mask: url('assets/icons/verified.svg') center/contain no-repeat;"></span>{{ dVerifiedLabel }}</span></sc-if></div>
           <sc-if value="{{ dNoMedia }}" hint-placeholder-val="{{ true }}">
             <span style="position: absolute; inset: auto 0 0 0; padding: 24px 20px; text-align: center; font-size: 13px; font-weight: 300; color: rgba(var(--ink-rgb),0.64);">{{ dImgLabel }}</span>
           </sc-if>
@@ -1406,7 +1406,7 @@
           </div>
         </sc-for>
       </div>
-        <span style="position: absolute; top: 12px; inset-inline-start: 12px; padding: 6px 13px; border-radius: 100px; background: {{ dBadgeBg }}; color: #FFFFFF; font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none;">{{ dBadge }}</span>
+        <div style="position: absolute; top: 12px; inset-inline: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none;"><span style="padding: 6px 13px; border-radius: 100px; background: {{ dBadgeBg }}; color: #FFFFFF; font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;">{{ dBadge }}</span><sc-if value="{{ dVerified }}" hint-placeholder-val="{{ false }}"><span data-verifiedpill="true" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 8px; border-radius: 100px; background: rgba(255,255,255,0.95); color: #007A3D; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; box-shadow: 0 2px 10px rgba(0,0,0,0.18);"><span style="width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: url('assets/icons/verified.svg') center/contain no-repeat; mask: url('assets/icons/verified.svg') center/contain no-repeat;"></span>{{ dVerifiedLabel }}</span></sc-if></div>
         <span data-stripcount="true" dir="ltr" style="position: absolute; bottom: 12px; inset-inline-end: 12px; padding: 5px 11px; border-radius: 100px; background: rgba(12,12,8,0.62); color: #FFFFFF; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; pointer-events: none;">{{ dStripCount }}</span>
       </div>
 
@@ -1423,6 +1423,12 @@
       <div data-detailhead="true" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; flex-wrap: wrap; margin-top: 34px; padding-bottom: 26px; border-bottom: 1px solid rgba(var(--ink-rgb),0.1);">
         <div style="min-width: 0; flex: 1 1 420px;">
           <h1 style="margin: 0; font-size: clamp(1.9rem, 3.2vw, 2.9rem); font-weight: 300; letter-spacing: {{ dTitleTracking }}; line-height: {{ dHeadLine }}; text-wrap: pretty;">{{ dTitle }}</h1>
+          <sc-if value="{{ dVerified }}" hint-placeholder-val="{{ false }}">
+            <div data-verifiedtitle="true" title="{{ dVerifiedNote }}" style="display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 6px 13px 6px 9px; border-radius: 100px; background: rgba(0,122,61,0.09); color: var(--green-text); font-size: 13.5px; font-weight: 500;">
+              <span style="width: 17px; height: 17px; flex: none; background: currentColor; -webkit-mask: url('assets/icons/verified.svg') center/contain no-repeat; mask: url('assets/icons/verified.svg') center/contain no-repeat;"></span>
+              {{ dVerifiedTitle }}
+            </div>
+          </sc-if>
           <div style="display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 15px; font-weight: 300; color: rgba(var(--ink-rgb),0.62);">
             <span style="width: 17px; height: 17px; flex: none; background: #CE1126; -webkit-mask: url('assets/icons/pin.svg') center/contain no-repeat; mask: url('assets/icons/pin.svg') center/contain no-repeat;"></span>
             {{ dPlace }}
@@ -1676,7 +1682,7 @@
                 <div style="position: absolute; inset: 0; background: rgba(var(--ink-rgb),0.18); pointer-events: none;"></div>
                 <span style="position: absolute; top: 16px; right: -36px; width: 140px; transform: rotate(40deg); background: #CE1126; color: #FFFFFF; text-align: center; padding: 6px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; box-shadow: 0 3px 12px rgba(var(--ink-rgb),0.4); pointer-events: none;">{{ sim.closedLabel }}</span>
               </sc-if>
-                <span style="position: absolute; top: 12px; inset-inline-start: 12px; padding: 5px 12px; border-radius: 100px; background: rgba(23,23,15,0.74); color: #FFFFFF; font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;">{{ sim.badge }}</span>
+                <div style="position: absolute; top: 12px; inset-inline: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none;"><span style="padding: 5px 12px; border-radius: 100px; background: rgba(23,23,15,0.74); color: #FFFFFF; font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;">{{ sim.badge }}</span><sc-if value="{{ sim.verified }}" hint-placeholder-val="{{ false }}"><span data-verifiedpill="true" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 100px; background: rgba(255,255,255,0.95); color: #007A3D; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: none; box-shadow: 0 2px 8px rgba(0,0,0,0.16);"><span style="width: 14px; height: 14px; flex: none; background: currentColor; -webkit-mask: url('assets/icons/verified.svg') center/contain no-repeat; mask: url('assets/icons/verified.svg') center/contain no-repeat;"></span>{{ sim.verifiedLabel }}</span></sc-if></div>
                 <span role="button" tabIndex="0" aria-pressed="{{ sim.saved }}" aria-label="{{ sim.saveLabel }}" title="{{ sim.saveLabel }}" onClick="{{ sim.toggleSave }}" onKeyDown="{{ sim.saveKey }}" data-cardheart="true" style="position: absolute; bottom: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.94); color: {{ sim.saveFg }}; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 160ms;" style-hover="transform: scale(1.08);">
                 <span style="width: 18px; height: 18px; background: currentColor; -webkit-mask: url('{{ sim.saveIcon }}') center/contain no-repeat; mask: url('{{ sim.saveIcon }}') center/contain no-repeat;"></span>
               </span>
@@ -1821,7 +1827,7 @@
                 <div style="position: absolute; inset: 0; background: rgba(var(--ink-rgb),0.18); pointer-events: none;"></div>
                 <span style="position: absolute; top: 16px; right: -36px; width: 140px; transform: rotate(40deg); background: #CE1126; color: #FFFFFF; text-align: center; padding: 6px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; box-shadow: 0 3px 12px rgba(var(--ink-rgb),0.4); pointer-events: none;">{{ b.closedLabel }}</span>
               </sc-if>
-              <span style="position: absolute; top: 12px; left: 12px; padding: 5px 11px; border-radius: 100px; background: #007A3D; color: #FFFFFF; border: 1px solid rgba(var(--ink-rgb),0.14); font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase;">{{ b.badge }}</span>
+              <div style="position: absolute; top: 12px; left: 12px; right: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none;"><span style="padding: 5px 11px; border-radius: 100px; background: #007A3D; color: #FFFFFF; border: 1px solid rgba(var(--ink-rgb),0.14); font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase;">{{ b.badge }}</span><sc-if value="{{ b.verified }}" hint-placeholder-val="{{ false }}"><span data-verifiedpill="true" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 100px; background: rgba(255,255,255,0.95); color: #007A3D; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: none; box-shadow: 0 2px 8px rgba(0,0,0,0.16);"><span style="width: 14px; height: 14px; flex: none; background: currentColor; -webkit-mask: url('assets/icons/verified.svg') center/contain no-repeat; mask: url('assets/icons/verified.svg') center/contain no-repeat;"></span>{{ b.verifiedLabel }}</span></sc-if></div>
               <span style="position: absolute; bottom: 12px; left: 12px; padding: 7px 13px; border-radius: 100px; background: var(--inverse); color: #FFFFFF; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums;">{{ b.price }}</span>
               <span role="button" tabIndex="0" aria-pressed="{{ b.saved }}" aria-label="{{ b.saveLabel }}" title="{{ b.saveLabel }}" onClick="{{ b.toggleSave }}" onKeyDown="{{ b.saveKey }}" data-cardheart="true" style="position: absolute; bottom: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.94); color: {{ b.saveFg }}; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 160ms;" style-hover="transform: scale(1.08);">
                 <span style="width: 18px; height: 18px; background: currentColor; -webkit-mask: url('{{ b.saveIcon }}') center/contain no-repeat; mask: url('{{ b.saveIcon }}') center/contain no-repeat;"></span>
@@ -1927,7 +1933,7 @@
                 <div style="position: absolute; inset: 0; background: rgba(var(--ink-rgb),0.18); pointer-events: none;"></div>
                 <span style="position: absolute; top: 16px; right: -36px; width: 140px; transform: rotate(40deg); background: #CE1126; color: #FFFFFF; text-align: center; padding: 6px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; box-shadow: 0 3px 12px rgba(var(--ink-rgb),0.4); pointer-events: none;">{{ b.closedLabel }}</span>
               </sc-if>
-              <span style="position: absolute; top: 12px; left: 12px; padding: 5px 11px; border-radius: 100px; background: #007A3D; color: #FFFFFF; border: 1px solid rgba(var(--ink-rgb),0.14); font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase;">{{ b.badge }}</span>
+              <div style="position: absolute; top: 12px; left: 12px; right: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none;"><span style="padding: 5px 11px; border-radius: 100px; background: #007A3D; color: #FFFFFF; border: 1px solid rgba(var(--ink-rgb),0.14); font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase;">{{ b.badge }}</span><sc-if value="{{ b.verified }}" hint-placeholder-val="{{ false }}"><span data-verifiedpill="true" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 100px; background: rgba(255,255,255,0.95); color: #007A3D; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: none; box-shadow: 0 2px 8px rgba(0,0,0,0.16);"><span style="width: 14px; height: 14px; flex: none; background: currentColor; -webkit-mask: url('assets/icons/verified.svg') center/contain no-repeat; mask: url('assets/icons/verified.svg') center/contain no-repeat;"></span>{{ b.verifiedLabel }}</span></sc-if></div>
               <span style="position: absolute; bottom: 12px; left: 12px; padding: 7px 13px; border-radius: 100px; background: var(--inverse); color: #FFFFFF; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums;">{{ b.price }}</span>
               <sc-if value="{{ b.isNew }}" hint-placeholder-val="{{ false }}">
                 <span style="position: absolute; top: 12px; right: 12px; padding: 5px 10px; border-radius: 100px; background: rgba(255,255,255,0.94); color: #17170F; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;">{{ b.newLabel }}</span>
@@ -2432,6 +2438,9 @@
               <div style="position: relative; height: 92px; border-radius: 11px; overflow: hidden; background: var(--placeholder);">
                 <sc-if value="{{ c.hasCover }}" hint-placeholder-val="{{ false }}">
                   <img loading="lazy" decoding="async" ref="{{ c.coverRef }}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block; filter: {{ c.coverFilter }};" />
+                </sc-if>
+                <sc-if value="{{ c.verified }}" hint-placeholder-val="{{ false }}">
+                  <span role="img" aria-label="{{ c.verifiedLabel }}" title="{{ c.verifiedLabel }}" style="position: absolute; top: 6px; inset-inline-start: 6px; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.95); color: #007A3D; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.18);"><span style="width: 14px; height: 14px; background: currentColor; -webkit-mask: url('assets/icons/verified.svg') center/contain no-repeat; mask: url('assets/icons/verified.svg') center/contain no-repeat;"></span></span>
                 </sc-if>
               <span role="button" tabIndex="0" aria-pressed="{{ c.saved }}" aria-label="{{ c.saveLabel }}" title="{{ c.saveLabel }}" onClick="{{ c.toggleSave }}" onKeyDown="{{ c.saveKey }}" data-cardheart="true" style="position: absolute; top: 5px; right: 5px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.94); color: {{ c.saveFg }}; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 160ms;" style-hover="transform: scale(1.08);">
                 <span style="width: 15px; height: 15px; background: currentColor; -webkit-mask: url('{{ c.saveIcon }}') center/contain no-repeat; mask: url('{{ c.saveIcon }}') center/contain no-repeat;"></span>
@@ -7454,7 +7463,8 @@ class Component extends DCLogic {
                  hasCover: c.hasCover, coverRef: c.coverRef, open: c.open,
                  isClosed: c.isClosed, closedLabel: c.closedLabel, coverFilter: c.coverFilter,
                  saved: c.saved, saveIcon: c.saveIcon, saveFg: c.saveFg, saveLabel: c.saveLabel,
-                 toggleSave: c.toggleSave, saveKey: c.saveKey };
+                 toggleSave: c.toggleSave, saveKey: c.saveKey,
+                 verified: c.verified, verifiedLabel: c.verifiedLabel };
       });
 
     return {
@@ -7616,6 +7626,12 @@ class Component extends DCLogic {
       dCopyPhone: () => this.copyText(phone, 'copiedPhone'),
       dShowMobileBar: narrow && !!phone && !daily,
 
+      // The Verified pill on the cover photo and beside the title: the team
+      // checked this listing (Admin → Listings, or when importing it).
+      dVerified: !!row.verified,
+      dVerifiedLabel: ar ? 'موثّق' : 'Verified',
+      dVerifiedTitle: ar ? 'إعلان موثّق من أكارات' : 'Verified by Akarat.ai',
+      dVerifiedNote: ar ? 'تحقّق منه فريق أكارات.' : 'Checked by the Akarat.ai team.',
       dListedBy: row.verified
         ? (ar ? 'إعلان موثّق' : 'Verified listing')
         : (ar ? 'إعلان من المالك' : 'Listed by the owner'),
@@ -8598,6 +8614,10 @@ class Component extends DCLogic {
       saveKey: e => { if (e && (e.key === 'Enter' || e.key === ' ')) { e.stopPropagation(); e.preventDefault(); this.toggleSaved(row.id); } },
       isNew,
       newLabel: ar ? 'جديد' : 'New',
+      // Checked by the Akarat team (Admin → Listings, or an import): a pill on
+      // the photo, as on the listing page and in the apps.
+      verified: !!row.verified,
+      verifiedLabel: ar ? 'موثّق' : 'Verified',
       hasPerSqm: perSqm > 0,
       perSqm: perSqm ? (ar ? `${perSqm.toLocaleString('en-US')} د.أ/م²` : `${perSqm.toLocaleString('en-US')} JOD/m²`) : '',
       place: this.placeOfIds(row.city_id, row.neighborhood_id) || (ar ? 'الأردن' : 'Jordan'),
@@ -11200,7 +11220,7 @@ class Component extends DCLogic {
         dDescClamped: false, dDescMax: 'none', dDescToggle: '', dToggleDesc: () => {},
         dLocationNote: '', dHasMapLink: false, dMapHref: '', lblOpenMap: '',
         dTitleTracking: '-0.032em', dHeadLine: '1.14', dBodyLine: '1.78',
-        dListedBy: '', dListedNote: '', dVerifiedColor: 'transparent',
+        dListedBy: '', dListedNote: '', dVerifiedColor: 'transparent', dVerified: false, dVerifiedLabel: '', dVerifiedTitle: '', dVerifiedNote: '',
         lblLocation: '', lblInterested: '', lblContactSub: '',
         lblCallNow: '', lblCallShort: '', lblSimilarHeading: '',
         lblPhone: '', lblPhoneHint: '', onPhone: () => {},

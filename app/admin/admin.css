@@ -1324,3 +1324,43 @@ body:has(#adm-root[data-adm-theme="dark"]) { background: #0F0F0C; }
 .adm-photo:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
 .adm-photo-video { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); }
 .adm-photo-tag { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,0.6); color: #fff; font-size: 10.5px; font-weight: 600; }
+
+/* ── Import listing (app/admin/import) ─────────────────────────────── */
+.adm-imp-start { display: grid; gap: 14px; padding: 4px 0 0; max-width: 760px; }
+.adm-imp-start .adm-seg { justify-self: start; }
+.adm-imp-warnings { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; }
+.adm-imp-photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.adm-imp-photo { position: relative; display: grid; gap: 6px; }
+.adm-imp-photo-pick {
+  position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 2px solid var(--accent);
+  border-radius: var(--r-sm); overflow: hidden; background: var(--surface-2); cursor: pointer;
+}
+.adm-imp-photo-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.adm-imp-photo-pick:focus-visible { outline: none; box-shadow: var(--focus); }
+.adm-imp-photo-tick {
+  position: absolute; top: 6px; inset-inline-end: 6px; display: grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 50%; background: var(--accent); color: #fff;
+}
+.adm-imp-photo.is-off .adm-imp-photo-pick { border-color: var(--line-2); }
+.adm-imp-photo.is-off img { opacity: 0.35; filter: grayscale(1); }
+.adm-imp-photo.is-off .adm-imp-photo-tick { background: var(--ink-3); }
+.adm-imp-cover { font-size: 12px; font-weight: 600; color: var(--accent); }
+.adm-imp-make-cover { justify-self: start; padding: 0; border: 0; background: none; color: var(--ink-3); font-size: 12px; cursor: pointer; }
+.adm-imp-make-cover:hover { color: var(--accent); text-decoration: underline; }
+.adm-imp-row { margin: -6px 0 16px; }
+.adm-imp-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.adm-imp-check input, .adm-imp-consent input { width: 16px; height: 16px; accent-color: var(--accent); }
+.adm-imp-amenities { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; }
+.adm-imp-consent {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--line-2);
+  border-radius: var(--r-sm); cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.adm-imp-consent input { margin-top: 2px; flex: none; }
+.adm-imp-consent > span { display: grid; gap: 4px; }
+.adm-imp-consent.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.adm-imp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.adm-imp > .adm-card + .adm-card { margin-top: 16px; }
+.adm-imp .adm-field .adm-select, .adm-imp .adm-field .adm-select select { width: 100%; }
+@media (max-width: 720px) {
+  .adm-imp .adm-grid.g-3, .adm-imp .adm-grid.g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

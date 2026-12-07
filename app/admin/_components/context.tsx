@@ -44,6 +44,7 @@ export const NAV: { title: string | null; items: NavItem[] }[] = [
     title: "Marketplace",
     items: [
       { href: "/admin/listings", label: "Listings", icon: "building", keywords: "properties homes status feature verify" },
+      { href: "/admin/import", label: "Import listing", icon: "download", keywords: "opensooq facebook bring copy scrape advertiser" },
       {
         href: "/admin/daily-rentals",
         label: "Daily rentals",

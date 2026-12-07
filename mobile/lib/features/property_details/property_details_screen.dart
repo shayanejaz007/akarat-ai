@@ -719,6 +719,7 @@ class _Gallery extends StatelessWidget {
               runSpacing: Space.xs,
               alignment: WrapAlignment.center,
               children: [
+                if (listing.verified) const VerifiedPill(dense: false),
                 if (media.length > 1)
                   _GalleryPill(
                     icon: Icons.photo_library_rounded,

@@ -25,7 +25,7 @@ FONTS = ROOT / "mobile" / "assets" / "fonts"
 CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe"
 
 VERSION = "1.0.9"
-BUILD = "10"
+BUILD = "11"
 BUNDLE = "ai.akarat.app"
 SITE = "https://www.akarat.ai"
 
@@ -73,7 +73,7 @@ YOUR DATA, YOUR CHOICE
 Property AI asks your permission before anything you ask is shared with the AI services behind it, and you can switch it off at any time in Profile. You can delete your account from inside the app.
 
 Akarat.ai works in Arabic and English.""",
-        "whats_new": "Talk to Property AI in Arabic or English without choosing a language: it follows whichever you speak, even mid-sentence. Answers start sooner and are read as they are written, and you can cut in just by talking. Property AI asks your permission again, because your voice now goes to ElevenLabs to be written down.",
+        "whats_new": "Talk to Property AI in Arabic or English without choosing a language: it follows whichever you speak, even mid-sentence. Answers start sooner and are read as they are written, and you can cut in just by talking. Property AI asks your permission again, because your voice now goes to ElevenLabs to be written down. Listings the Akarat team has checked now carry a Verified seal on their photo.",
         "support_url": f"{SITE}/en/support",
         "marketing_url": SITE,
         "privacy_url": f"{SITE}/en/privacy",
@@ -116,7 +116,7 @@ Akarat.ai works in Arabic and English.""",
 يطلب مستشار العقارات إذنك قبل مشاركة أي شيء تسأله مع خدمات الذكاء الاصطناعي التي يعمل بها، ويمكنك إيقافه في أي وقت من الملف الشخصي. ويمكنك حذف حسابك من داخل التطبيق.
 
 أكارات يعمل بالعربية والإنجليزية.""",
-        "whats_new": "احكِ مع مستشار العقارات بالعربي أو بالإنجليزي من غير ما تختار لغة: بيلحقك بأي لغة بتحكيها، حتى لو خلطت بينهم. والإجابات صارت تبدأ أسرع وتنقرأ وهي تنكتب، وبتقدر تقاطعه بس بالكلام. وسيطلب المستشار إذنك من جديد، لأن صوتك صار يصل إلى ElevenLabs ليُكتب نصاً.",
+        "whats_new": "احكِ مع مستشار العقارات بالعربي أو بالإنجليزي من غير ما تختار لغة: بيلحقك بأي لغة بتحكيها، حتى لو خلطت بينهم. والإجابات صارت تبدأ أسرع وتنقرأ وهي تنكتب، وبتقدر تقاطعه بس بالكلام. وسيطلب المستشار إذنك من جديد، لأن صوتك صار يصل إلى ElevenLabs ليُكتب نصاً. والعقارات اللي تحقّق منها فريق أكارات صار عليها ختم «موثّق» على صورتها.",
         "support_url": f"{SITE}/ar/support",
         "marketing_url": f"{SITE}/ar",
         "privacy_url": f"{SITE}/ar/privacy",

@@ -119,9 +119,12 @@ class _SquareIconButtonState extends State<SquareIconButton> {
 
 /// A small white pill with an icon and a label: badges over photos, stats.
 class InfoPill extends StatelessWidget {
-  const InfoPill({super.key, required this.label, this.icon, this.dot, this.dense = false});
+  const InfoPill({super.key, required this.label, this.icon, this.iconColor, this.dot, this.dense = false});
   final String label;
   final IconData? icon;
+
+  /// The icon's colour, when it carries meaning (the green verified seal).
+  final Color? iconColor;
 
   /// A coloured dot instead of an icon (sale / rent).
   final Color? dot;
@@ -148,7 +151,7 @@ class InfoPill extends StatelessWidget {
             ),
             const SizedBox(width: Space.iconGap),
           ] else if (icon != null) ...[
-            Icon(icon, size: dense ? 13 : 15, color: ink),
+            Icon(icon, size: dense ? 13 : 15, color: iconColor ?? ink),
             const SizedBox(width: Space.iconGap),
           ],
           Text(label, style: (dense ? context.type.badge : context.type.pill).copyWith(color: ink)),

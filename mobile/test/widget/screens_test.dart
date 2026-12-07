@@ -59,6 +59,38 @@ void main() {
       expect(find.text('SOLD'), findsOneWidget);
     });
 
+    testWidgets('a verified listing carries the seal on its photo, in every card', (tester) async {
+      await pumpScreen(
+        tester,
+        Scaffold(
+          body: ListView(
+            children: [
+              PropertyRow(listing: listing(id: 'c', verified: true), onTap: () {}),
+              PropertyCard(listing: listing(verified: true), onTap: () {}),
+              SizedBox(width: 180, child: PropertyCardCompact(listing: listing(id: 'b', verified: true), onTap: () {})),
+              PropertyCard(listing: listing(id: 'd'), onTap: () {}),
+            ],
+          ),
+        ),
+        overrides: await TestDeps().overrides(),
+      );
+      expect(find.byType(VerifiedPill), findsNWidgets(2), reason: 'the two photo cards, not the unverified one');
+      expect(find.text('Verified'), findsNWidgets(2));
+      expect(find.byType(VerifiedDot), findsOneWidget, reason: "the row's thumbnail is too small for the word");
+      expect(find.bySemanticsLabel(RegExp('Verified')), findsWidgets, reason: 'read out with the row');
+    });
+
+    testWidgets('the seal in Arabic', (tester) async {
+      await pumpScreen(
+        tester,
+        Scaffold(body: ListView(children: [PropertyCard(listing: listing(verified: true), onTap: () {})])),
+        overrides: await TestDeps().overrides(),
+        lang: 'ar',
+      );
+      expect(find.byType(VerifiedPill), findsOneWidget);
+      expect(find.text('موثّق'), findsOneWidget);
+    });
+
     testWidgets('the heart saves immediately and confirms', (tester) async {
       await pumpScreen(
         tester,

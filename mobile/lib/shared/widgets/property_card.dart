@@ -137,6 +137,43 @@ class ListingBadge extends StatelessWidget {
   }
 }
 
+/// The Akarat team checked this listing (the admin panel's Verified switch,
+/// or an import marked verified): a white pill with the green seal, on the
+/// photo wherever the listing is shown, as on the website.
+class VerifiedPill extends StatelessWidget {
+  const VerifiedPill({super.key, this.dense = true});
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    return InfoPill(
+      icon: Icons.verified_rounded,
+      iconColor: context.colors.emerald,
+      label: context.l10n.badgeVerified,
+      dense: dense,
+    );
+  }
+}
+
+/// The same seal on a thumbnail too small for the word.
+class VerifiedDot extends StatelessWidget {
+  const VerifiedDot({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: context.l10n.badgeVerified,
+      child: Container(
+        width: 22,
+        height: 22,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        child: Icon(Icons.verified_rounded, size: 15, color: context.colors.emerald),
+      ),
+    );
+  }
+}
+
 /// Bedrooms · bathrooms · area, each only when the listing has it.
 class ListingFacts extends StatelessWidget {
   const ListingFacts({super.key, required this.listing, this.dense = false});
@@ -270,11 +307,7 @@ class PropertyCard extends StatelessWidget {
                             child: FavoriteButton(listingId: listing.id),
                           ),
                           if (listing.verified)
-                            PositionedDirectional(
-                              bottom: Space.sm,
-                              start: Space.sm,
-                              child: InfoPill(icon: Icons.verified_rounded, label: t.badgeVerified, dense: true),
-                            ),
+                            const PositionedDirectional(bottom: Space.sm, start: Space.sm, child: VerifiedPill()),
                           if (listing.media.length > 1)
                             PositionedDirectional(
                               bottom: Space.sm,
@@ -481,6 +514,7 @@ class PropertyCardCompact extends StatelessWidget {
                               ),
                       ),
                       PositionedDirectional(top: 4, end: 4, child: FavoriteButton(listingId: listing.id, size: 18)),
+                      if (listing.verified) const PositionedDirectional(bottom: Space.xs, start: Space.xs, child: VerifiedPill()),
                     ],
                   ),
                 ),
@@ -572,7 +606,13 @@ class PropertyRow extends StatelessWidget {
                   child: SizedBox(
                     width: 96,
                     height: 80,
-                    child: ListingImage(url: listing.coverUrl, greyscale: listing.isClosed, decodeWidth: 96),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ListingImage(url: listing.coverUrl, greyscale: listing.isClosed, decodeWidth: 96),
+                        if (listing.verified) const PositionedDirectional(top: 4, start: 4, child: VerifiedDot()),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: Space.sm),

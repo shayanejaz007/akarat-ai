@@ -255,6 +255,12 @@ export default async function PropertyPage(
         <h1 style={{ fontSize: 30, fontWeight: 600, margin: "26px 0 6px", lineHeight: 1.25 }}>
           {title}
         </h1>
+        {row.verified && (
+          <p style={{ display: "inline-flex", alignItems: "center", gap: 7, margin: "4px 0 10px", padding: "5px 12px 5px 9px", borderRadius: 100, background: "rgba(0,122,61,0.09)", color: green, fontSize: 13.5, fontWeight: 500 }}>
+            <VerifiedMark size={16} />
+            {ar ? "إعلان موثّق من أكارات" : "Verified by Akarat.ai"}
+          </p>
+        )}
         {place && (
           <p style={{ margin: "0 0 4px", fontSize: 15, color: "rgba(23,23,15,0.62)" }}>{place}</p>
         )}
@@ -263,14 +269,22 @@ export default async function PropertyPage(
         </p>
 
         {cover && (
-          <img
-            src={sizedImg(cover, 1600)}
-            alt={title}
-            style={{
-              width: "100%", maxHeight: 460, objectFit: "cover",
-              borderRadius: 20, display: "block", background: "#EDE7D9",
-            }}
-          />
+          <div style={{ position: "relative" }}>
+            <img
+              src={sizedImg(cover, 1600)}
+              alt={title}
+              style={{
+                width: "100%", maxHeight: 460, objectFit: "cover",
+                borderRadius: 20, display: "block", background: "#EDE7D9",
+              }}
+            />
+            {row.verified && (
+              <span style={{ position: "absolute", top: 14, insetInlineStart: 14, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 12px 5px 8px", borderRadius: 100, background: "rgba(255,255,255,0.95)", color: green, fontSize: 12, fontWeight: 600, boxShadow: "0 2px 10px rgba(0,0,0,0.18)" }}>
+                <VerifiedMark size={15} />
+                {ar ? "موثّق" : "Verified"}
+              </span>
+            )}
+          </div>
         )}
 
         {media.length > 1 && (
@@ -391,5 +405,15 @@ export default async function PropertyPage(
         </p>
       </div>
     </main>
+  );
+}
+
+/** The verified seal (public/assets/icons/verified.svg), in the text colour. */
+function VerifiedMark({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2.5 14.4 5l3.4-.3.5 3.4 2.9 1.8-1.6 3 1.6 3-2.9 1.8-.5 3.4-3.4-.3L12 21.5 9.6 19l-3.4.3-.5-3.4L2.8 14l1.6-3-1.6-3 2.9-1.8.5-3.4L9.6 5z" />
+      <path d="M9 12l2 2 4-4" />
+    </svg>
   );
 }

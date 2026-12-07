@@ -686,9 +686,15 @@ class _MapCard extends StatelessWidget {
               margin: const EdgeInsetsDirectional.fromSTEB(6, 6, 0, 6),
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
-              child: Hero(
-                tag: 'map-${listing.id}',
-                child: ListingImage(url: listing.coverUrl, greyscale: listing.isClosed, decodeWidth: 112),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(
+                    tag: 'map-${listing.id}',
+                    child: ListingImage(url: listing.coverUrl, greyscale: listing.isClosed, decodeWidth: 112),
+                  ),
+                  if (listing.verified) const PositionedDirectional(top: 6, start: 6, child: VerifiedDot()),
+                ],
               ),
             ),
             Expanded(

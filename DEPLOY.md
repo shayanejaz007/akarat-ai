@@ -172,7 +172,12 @@ re-running a migration you have already applied is safe.
 0023_locations.sql          ← every governorate, town and neighbourhood (GeoNames, CC BY 4.0)
 0024_services.sql           ← Services: categories, requests, their history, the photo bucket
 0025_listing_quality.sql    ← "price on request", and the listing quality score the marketplace sorts by
+0026_clean_text.sql         ← titles without invisible direction marks; one spelling for Amman and Madaba
+0027_listing_imports.sql    ← Admin → Import listing: the record of each import and its consent
 ```
+
+**Run 0027 before using Admin → Import listing.** Until it runs the page
+reads a listing but refuses to import it, and says to run 0027.
 
 **Run 0025 before deploying this version.** Until it runs the site and the
 apps still work (they list newest first and cannot save "price on request"),
@@ -583,6 +588,21 @@ browser's or phone's own recognition takes over, one language at a time,
 with a button to switch it; browsers without recognition (Firefox, most
 in-app browsers) then show no microphone. ElevenLabs bills recognition by
 the minute the conversation is open.
+
+**Importing listings (Admin → Import listing).** An advertiser's listing on
+OpenSooq is read from its public page (details, photos, map pin) after
+checking OpenSooq's robots.txt; its phone number is not, because OpenSooq
+shows it only behind a sign-in. Facebook posts are never fetched (they need
+a sign-in, and Facebook's terms forbid it): the admin pastes the text and
+uploads the photos. Claude (`ANTHROPIC_API_KEY`) turns either into a draft in
+both languages and flags doubtful prices; the admin checks it, ticks that the
+advertiser agreed (recorded with the time and the source link in
+`listing_imports`), and publishes it or keeps it pending. Every imported
+listing belongs to one house account, "Akarat.ai", created on the first
+import with the email in `HOUSE_ACCOUNT_EMAIL` (default `listings@akarat.ai`);
+its id is kept in `admin_settings`. Photos are copied into the listing-photos
+bucket, never hotlinked. "Mark as verified" shows the Verified seal on the
+listing's photo and page, on the website and in the apps.
 
 **The advisor has 60 seconds.** That is the function limit on every Vercel
 plan. It stops researching at about 38 seconds and finishes the answer with
