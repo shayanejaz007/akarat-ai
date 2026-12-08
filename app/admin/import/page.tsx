@@ -492,10 +492,15 @@ export default function ImportPage() {
             </label>
             <div style={{ marginTop: 12 }}>
               <Switch
-                checked={verified}
+                checked={form.deal === "daily" || verified}
+                disabled={form.deal === "daily"}
                 onChange={setVerified}
                 label="Mark as verified"
-                hint="Shows the Verified badge on the listing's photo and page. Only when the team has checked the property and the advertiser."
+                hint={
+                  form.deal === "daily"
+                    ? "A daily rental is verified when it is approved: publishing it here approves it; keeping it pending leaves it in Daily rentals for review."
+                    : "Shows the Verified badge on the listing's photo and page. Only when the team has checked the property and the advertiser."
+                }
               />
             </div>
             <div className="adm-imp-actions">

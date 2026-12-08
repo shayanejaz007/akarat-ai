@@ -751,7 +751,7 @@
 
   <sc-if value="{{ authPrompt }}" hint-placeholder-val="{{ false }}">
   <div onClick="{{ closeAuthPrompt }}" style="position: fixed; inset: 0; z-index: 70; background: rgba(var(--ink-rgb),0.42); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; padding: 24px;">
-    <div ref="{{ promptRef }}" onClick="{{ stopSheet }}" style="width: min(420px, 100%); border-radius: 20px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.13); padding: 32px; box-sizing: border-box;">
+    <div ref="{{ promptRef }}" onClick="{{ stopSheet }}" role="dialog" aria-modal="true" aria-label="{{ authTitle }}" style="width: min(420px, 100%); border-radius: 20px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),0.13); padding: 32px; box-sizing: border-box;">
       <img src="assets/akarat-mark.png" alt="" style="height: 30px; width: 30px; object-fit: contain; display: block;" />
       <div style="font-size: 20px; font-weight: 400; margin-top: 20px; letter-spacing: -0.02em;">{{ authTitle }}</div>
       <p style="margin: 10px 0 22px; font-size: 14px; font-weight: 300; line-height: 1.65; color: rgba(var(--ink-rgb),0.64); text-wrap: pretty;">{{ authBody }}</p>
@@ -4710,6 +4710,12 @@ class Component extends DCLogic {
           e.preventDefault();
           items[next].focus();
         }
+        return;
+      }
+      // The sign-in / sign-up box closes on Escape, as on a tap outside it.
+      if (this.state.authPrompt && e.key === 'Escape') {
+        e.preventDefault();
+        this.setState({ authPrompt: false, authMsg: '', authMode: 'signin' });
         return;
       }
       if (this.state.lightbox == null) return;

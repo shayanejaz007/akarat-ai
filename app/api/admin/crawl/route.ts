@@ -20,6 +20,7 @@
  * loudly rather than silently when a site changes.
  */
 
+import { allRows } from "@/lib/rows";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -263,11 +264,14 @@ function extractListing(node: any, pageUrl: string): Extracted | null {
 /* ── location resolution ────────────────────────────────────────────────── */
 
 async function locationIndex(sb: ReturnType<typeof admin>) {
-  const [{ data: cities }, { data: hoods }] = await Promise.all([
-    sb.from("cities").select("id,name_en,name_ar"),
-    sb.from("neighborhoods").select("id,city_id,name_en,name_ar,aliases"),
+  // All of them: there are more cities than one request returns.
+  type City = { id: string; name_en: string; name_ar: string };
+  type Hood = City & { city_id: string; aliases: string[] | null };
+  const [cities, hoods] = await Promise.all([
+    allRows<City>((from, to) => sb.from("cities").select("id,name_en,name_ar").order("id").range(from, to)),
+    allRows<Hood>((from, to) => sb.from("neighborhoods").select("id,city_id,name_en,name_ar,aliases").order("id").range(from, to)),
   ]);
-  return { cities: cities ?? [], hoods: hoods ?? [] };
+  return { cities, hoods };
 }
 
 function resolvePlace(text: string, idx: Awaited<ReturnType<typeof locationIndex>>) {

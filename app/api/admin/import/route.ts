@@ -3,6 +3,7 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail, isUuid, requireAdmin } from "@/lib/admin";
+import { allRows } from "@/lib/rows";
 import { scoreOne } from "@/lib/listing-quality";
 import { AMENITIES, TYPES } from "@/lib/reference";
 import { toE164 } from "@/lib/phone.js";
@@ -92,11 +93,12 @@ async function houseAccount(db: SupabaseClient): Promise<string> {
 type PlaceRow = Place & { lat: number | null; lng: number | null; city_id?: string };
 
 async function places(db: SupabaseClient) {
+  // All of them: there are more cities than one request returns.
   const [cities, hoods] = await Promise.all([
-    db.from("cities").select("id,name_en,name_ar,aliases,lat,lng"),
-    db.from("neighborhoods").select("id,city_id,name_en,name_ar,aliases,lat,lng"),
+    allRows<PlaceRow>((from, to) => db.from("cities").select("id,name_en,name_ar,aliases,lat,lng").order("id").range(from, to)),
+    allRows<PlaceRow>((from, to) => db.from("neighborhoods").select("id,city_id,name_en,name_ar,aliases,lat,lng").order("id").range(from, to)),
   ]);
-  return { cities: (cities.data ?? []) as PlaceRow[], hoods: (hoods.data ?? []) as PlaceRow[] };
+  return { cities, hoods };
 }
 
 function placeIds(
@@ -322,6 +324,11 @@ async function create(db: SupabaseClient, b: Record<string, unknown>) {
       status: publish ? "active" : "pending",
       ...(publish ? { published_at: now } : {}),
       verified: b.verified === true,
+      // A daily rental is shown only once its review is approved, and the
+      // database sets its Verified seal from that review (0019), so
+      // approving here is that review. Kept pending, it waits in Admin →
+      // Daily rentals like any other.
+      ...(deal === "daily" ? { daily_review: publish ? "approved" : "pending", min_nights: 1 } : {}),
       deal,
       property_type: b.property_type,
       city_id: city.id,
