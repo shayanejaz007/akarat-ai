@@ -90,17 +90,16 @@ export const SERVICE_STATUS: Record<string, Labelled> = {
   cancelled: { label: "Cancelled by the customer", tone: "neutral" },
 };
 
-/** Where a request can go next from each status. Completed, rejected and
- *  cancelled are final; a mistake is fixed by reopening (back to review). */
-export const SERVICE_NEXT: Record<string, string[]> = {
-  pending: ["under_review", "accepted", "rejected"],
-  under_review: ["accepted", "rejected", "pending"],
-  accepted: ["in_progress", "rejected", "under_review"],
-  in_progress: ["completed", "accepted"],
-  completed: ["in_progress"],
-  rejected: ["under_review"],
-  cancelled: [],
-};
+/** The service board's columns, in the order a request moves through them. */
+export const SERVICE_STATUSES = ["pending", "under_review", "accepted", "in_progress", "completed", "rejected", "cancelled"];
+export const SERVICE_OPEN = ["pending", "under_review", "accepted", "in_progress"];
+
+/** Whether an admin may move a request from one status to another. Any step
+ *  is allowed (the board moves cards freely, and the history keeps every
+ *  move), except to or from "cancelled": only the customer cancels, and a
+ *  cancelled request stays withdrawn. */
+export const serviceCanMove = (from: string, to: string): boolean =>
+  from !== to && from !== "cancelled" && to !== "cancelled" && SERVICE_STATUSES.includes(to);
 
 export const URGENCY: Record<string, Labelled> = {
   normal: { label: "Normal", tone: "neutral" },

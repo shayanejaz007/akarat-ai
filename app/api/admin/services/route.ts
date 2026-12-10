@@ -5,7 +5,7 @@ import { fail, isUuid, paging, people, requireAdmin, searchTerm } from "@/lib/ad
  * /api/admin/services — service requests (0024_services.sql).
  *
  *   GET   ?status=&category=&governorate=&city=&urgency=&from=&to=&q=&page=
- *         The list, newest first (the open queue oldest first). `q` matches
+ *         The list, newest first (open statuses oldest first). `q` matches
  *         the reference (SR-000123) or the customer's name, phone or email.
  *   GET   ?id=   One request in full: the customer, the photos (signed for
  *         an hour), the whole history including internal notes.
@@ -67,8 +67,9 @@ export async function GET(request: NextRequest) {
       ? query.ilike("ref", `%${q.replace(/^sr-?/i, "")}%`)
       : query.or(`ref.ilike.*${q}*,contact_name.ilike.*${q}*,contact_phone.ilike.*${q}*,contact_email.ilike.*${q}*`);
   }
-  // The open queue is first come, first served; everything else newest first.
-  query = status === "open" || status === "pending"
+  // Open requests are first come, first served (the open queue and each open
+  // column of the board); finished ones newest first.
+  query = status === "open" || (!!status && OPEN.includes(status))
     ? query.order("created_at", { ascending: true })
     : query.order("created_at", { ascending: false });
 

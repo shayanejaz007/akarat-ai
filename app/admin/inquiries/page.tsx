@@ -2,130 +2,109 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Board, useBoard } from "../_components/board";
 import { useAdmin } from "../_components/context";
 import { useFeedback } from "../_components/feedback";
 import { Icon } from "../_components/icons";
 import {
-  Avatar, Badge, ButtonLink, Card, Chips, Drawer, Empty, KV, LoadError, PageHeader, Pager, SearchInput, Section, Segmented,
-  SkeletonRows, StatusBadge, TableScroll, Thumb, Toolbar, cx,
+  Avatar, Badge, Button, ButtonLink, Drawer, KV, LoadError, PageHeader, SearchInput, Section, Segmented, StatusBadge, Toolbar,
 } from "../_components/ui";
-import { qs, useList, useQuery, useSearchText } from "../_lib/api";
+import { qs, useQuery, useSearchText } from "../_lib/api";
 import { ago, titleOf, when, whatsapp } from "../_lib/format";
 import { INQUIRY_STATUS, LISTING_STATUS } from "../_lib/labels";
 import type { InquiryRow } from "../_lib/types";
 
-/* Every message sent to a listing's owner (GET/PATCH /api/admin/inquiries). */
+/*
+ * Every message sent to a listing's owner (GET/PATCH /api/admin/inquiries),
+ * on a board with a column per status: drag a card, or use its menu, to
+ * move it along. Owners answer inquiries themselves; the status is for the
+ * team's own tracking.
+ */
 
-const DEFAULTS = { q: "", status: "", property: "", page: "0" };
+const DEFAULTS = { q: "", property: "" };
 const STATUSES = ["new", "read", "replied", "closed"];
+const canMove = (from: string, to: string) => from !== to && STATUSES.includes(to);
 
 export default function InquiriesPage() {
-  const { api, overview, refreshOverview } = useAdmin();
+  const { api, refreshOverview } = useAdmin();
   const { toast } = useFeedback();
   const [query, setQuery] = useQuery(DEFAULTS);
-  const [text, setText] = useSearchText(query.q, q => setQuery({ q, page: "0" }));
-  const page = Number(query.page) || 0;
-  const list = useList<InquiryRow>(api, "/api/admin/inquiries", "inquiries", qs({ q: query.q, status: query.status, property: query.property, page }));
+  const [text, setText] = useSearchText(query.q, q => setQuery({ q }));
+  const board = useBoard<InquiryRow>({
+    api,
+    path: "/api/admin/inquiries",
+    key: "inquiries",
+    statuses: STATUSES,
+    query: qs({ q: query.q, property: query.property }),
+  });
   const [openId, setOpenId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const rows = list.rows;
-  const open = rows?.find(r => r.id === openId) ?? null;
-  const filtered = !!(query.q || query.status || query.property);
+  const { columns, place, reload } = board;
+  const open = (columns && openId ? Object.values(columns).flatMap(c => c.rows).find(r => r.id === openId) : null) ?? null;
 
   useEffect(() => setOpenId(null), [query.property]);
 
-  async function setStatus(r: InquiryRow, status: string) {
-    if (status === r.status) return;
-    setBusy(true);
+  async function move(r: InquiryRow, to: string) {
+    if (!canMove(r.status, to)) return;
+    place(r.id, to);
     try {
-      await api("/api/admin/inquiries", { method: "PATCH", body: { id: r.id, status } });
-      toast({ tone: "good", title: `Marked as ${INQUIRY_STATUS[status].label.toLowerCase()}` });
-      await list.reload();
-      void refreshOverview();
+      await api("/api/admin/inquiries", { method: "PATCH", body: { id: r.id, status: to } });
+      toast({ tone: "good", title: `Marked as ${INQUIRY_STATUS[to].label.toLowerCase()}`, body: `From ${r.name}` });
     } catch (e) {
       toast({ tone: "bad", title: "Couldn't change the status", body: (e as Error).message });
-    } finally {
-      setBusy(false);
+      await reload();
     }
+    void refreshOverview();
   }
 
   return (
     <>
-      <PageHeader title="Inquiries" subtitle="Messages sent to owners, newest first." />
-
-      <Chips
-        label="Status"
-        value={query.status}
-        onChange={status => setQuery({ status, page: "0" })}
-        options={[
-          { value: "", label: "All", count: overview?.inquiries.total },
-          ...STATUSES.map(s => ({ value: s, label: INQUIRY_STATUS[s].label, count: s === "new" ? overview?.inquiries.new : undefined })),
-        ]}
+      <PageHeader
+        title="Inquiries"
+        subtitle="Messages sent to owners, newest first. Drag one to another column to change its status."
+        actions={<Button icon="refresh" variant="ghost" onClick={() => void reload()} loading={board.loading && !!columns}>Refresh</Button>}
       />
+
       <Toolbar>
         <SearchInput value={text} onChange={setText} placeholder="Search name, email, phone or message" label="Search inquiries" />
         {query.property && (
-          <button type="button" className="adm-filter-pill" onClick={() => setQuery({ property: "", page: "0" })}>
+          <button type="button" className="adm-filter-pill" onClick={() => setQuery({ property: "" })}>
             One listing&apos;s inquiries <Icon name="x" size={13} />
           </button>
         )}
       </Toolbar>
 
-      {list.error && <LoadError error={list.error} onRetry={() => void list.reload()} />}
+      {board.error && <LoadError error={board.error} onRetry={() => void reload()} />}
 
-      <Card flush>
-        {!rows ? (
-          <SkeletonRows cols={5} />
-        ) : rows.length === 0 ? (
-          <Empty icon="inbox" title={filtered ? "No inquiries match" : "No inquiries yet"} body={filtered ? "Try another search or status." : "Messages to owners appear here."} />
-        ) : (
-          <TableScroll label="Inquiries" busy={list.loading}>
-            <table className="adm-table">
-              <thead>
-                <tr>
-                  <th scope="col">From</th>
-                  <th scope="col">Message</th>
-                  <th scope="col">Listing</th>
-                  <th scope="col">Received</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(r => (
-                  <tr key={r.id} className={cx("is-clickable", r.status === "new" && "is-unread")} onClick={() => setOpenId(r.id)}>
-                    <td>
-                      <div className="adm-person">
-                        <Avatar name={r.name} email={r.email} seed={r.email ?? r.name} size={32} />
-                        <div className="adm-person-text">
-                          <button type="button" className="adm-row-title" onClick={e => { e.stopPropagation(); setOpenId(r.id); }}>
-                            {r.name}
-                          </button>
-                          <div className="adm-cell-sub">{r.email || r.phone || (r.sender_id ? "Signed in" : "Guest")}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="adm-clamp" dir="auto">{r.message}</div>
-                    </td>
-                    <td>
-                      <div className="adm-cell-main">
-                        <Thumb src={r.properties?.cover} />
-                        <div className="adm-cell-text">
-                          <div className="adm-cell-strong adm-ellipsis">{titleOf(r.properties)}</div>
-                          {r.properties && r.properties.status !== "active" && <StatusBadge map={LISTING_STATUS} value={r.properties.status} />}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="adm-nowrap" title={when(r.created_at)}>{ago(r.created_at)}</td>
-                    <td><StatusBadge map={INQUIRY_STATUS} value={r.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
+      <Board
+        label="Inquiries by status"
+        statuses={STATUSES}
+        labels={INQUIRY_STATUS}
+        board={board}
+        canMove={canMove}
+        onMove={(r, to) => void move(r, to)}
+        onOpen={r => setOpenId(r.id)}
+        cardLabel={r => `From ${r.name}, about ${titleOf(r.properties)}`}
+        empty={{ new: query.q ? "No new inquiries match" : "No new inquiries" }}
+        card={r => (
+          <>
+            <div className="adm-bc-title">
+              <span className="adm-bc-who">
+                <Avatar name={r.name} email={r.email} seed={r.email ?? r.name} size={22} />
+                <span>{r.name}</span>
+              </span>
+            </div>
+            <p className="adm-bc-text is-3" dir="auto">{r.message}</p>
+            <div className="adm-bc-listing">
+              {r.properties?.cover ? <img src={r.properties.cover} alt="" loading="lazy" /> : <span className="adm-bc-noimg" aria-hidden="true" />}
+              <span>{titleOf(r.properties)}</span>
+            </div>
+            <div className="adm-bc-foot">
+              <span className="adm-bc-who"><span dir="ltr">{r.phone || r.email || (r.sender_id ? "Signed in" : "Guest")}</span></span>
+              <span title={when(r.created_at)}>{ago(r.created_at)}</span>
+            </div>
+          </>
         )}
-        {rows && rows.length > 0 && <Pager page={page} pageSize={list.pageSize} total={list.total} onPage={p => setQuery({ page: String(p) })} />}
-      </Card>
+      />
 
       <Drawer
         open={!!open}
@@ -139,10 +118,9 @@ export default function InquiriesPage() {
               <Segmented
                 label="Status"
                 value={open.status}
-                onChange={s => void setStatus(open, s)}
+                onChange={s => void move(open, s)}
                 options={STATUSES.map(s => ({ value: s, label: INQUIRY_STATUS[s].label }))}
               />
-              {busy && <p className="adm-hint">Saving…</p>}
               <p className="adm-hint">Owners answer inquiries themselves; this status is for tracking them here.</p>
             </Section>
 

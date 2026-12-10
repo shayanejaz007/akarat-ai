@@ -1005,7 +1005,9 @@ body:has(#adm-root[data-adm-theme="dark"]) { background: #0F0F0C; }
 
 .adm-spark { width: 100%; }
 
-.adm-barlist { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.adm-barlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+/* The column holds to the card's width: a long title ends in an ellipsis rather than widening the list past the card. */
+.adm-barlist > li { min-width: 0; }
 .adm-barlist-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
 .adm-barlist-label { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13.5px; color: var(--ink); white-space: nowrap; overflow: hidden; }
 .adm-barlist-label > a, .adm-barlist-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -1191,6 +1193,9 @@ body:has(#adm-root[data-adm-theme="dark"]) { background: #0F0F0C; }
   .adm-chips::-webkit-scrollbar { display: none; }
   .adm-chip { flex-shrink: 0; }
   .adm-seg-btn { padding: 0 10px; }
+  /* A switch never runs off a phone's screen: it takes the width, and a long label wraps. */
+  .adm-seg { display: flex; max-width: 100%; }
+  .adm-seg-btn { flex: 1 1 auto; min-width: 0; height: auto; min-height: 30px; padding: 5px 8px; white-space: normal; line-height: 1.2; text-align: center; }
 }
 @media (max-width: 400px) {
   .adm-grid.g-4 { grid-template-columns: minmax(0, 1fr); }
@@ -1363,4 +1368,108 @@ body:has(#adm-root[data-adm-theme="dark"]) { background: #0F0F0C; }
 .adm-imp .adm-field .adm-select, .adm-imp .adm-field .adm-select select { width: 100%; }
 @media (max-width: 720px) {
   .adm-imp .adm-grid.g-3, .adm-imp .adm-grid.g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ── Boards: a column per status, cards dragged between them ─────────── */
+
+.adm-board-wrap { position: relative; margin-bottom: 16px; }
+.adm-board {
+  --col-w: 248px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--col-w), 1fr);
+  gap: 12px;
+  align-items: start;
+  overflow-x: auto;
+  padding: 2px 2px 14px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+/* More board to a side: that edge fades, and a round arrow scrolls to it. */
+.adm-board-wrap::before, .adm-board-wrap::after { content: ""; position: absolute; top: 0; bottom: 14px; width: 48px; pointer-events: none; z-index: 2; opacity: 0; transition: opacity 0.2s; }
+.adm-board-wrap::before { left: 0; background: linear-gradient(to right, var(--bg), transparent); }
+.adm-board-wrap::after { right: 0; background: linear-gradient(to left, var(--bg), transparent); }
+.adm-board-wrap.can-left::before, .adm-board-wrap.can-right::after { opacity: 1; }
+.adm-board-edge { position: absolute; top: 8px; z-index: 3; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); cursor: pointer; }
+.adm-board-edge:hover { border-color: var(--ink-3); }
+.adm-board-edge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.adm-board-edge.is-left { left: -6px; }
+.adm-board-edge.is-right { right: -6px; }
+.adm-board-col {
+  --tone: var(--ink-3);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: calc(100vh - 220px);
+  min-height: 220px;
+  background: var(--surface-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  scroll-snap-align: start;
+  transition: border-color 0.15s, background 0.15s, opacity 0.15s, box-shadow 0.15s;
+}
+.adm-board-col.is-warn { --tone: var(--warn); }
+.adm-board-col.is-info { --tone: var(--info); }
+.adm-board-col.is-gold { --tone: var(--gold); }
+.adm-board-col.is-good { --tone: var(--good); }
+.adm-board-col.is-bad { --tone: var(--bad); }
+.adm-board-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; border-top: 3px solid var(--tone); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.adm-board-head h2 { margin: 0; flex: 1; min-width: 0; font-size: 13.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-board-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); flex-shrink: 0; }
+.adm-board-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; }
+.adm-board-hint { margin: -2px 12px 8px; color: var(--ink-3); font-size: 12px; line-height: 1.35; }
+.adm-board-cards { display: flex; flex-direction: column; gap: 8px; padding: 2px 8px 10px; overflow-y: auto; min-height: 60px; flex: 1; }
+
+/* While a card is being dragged: where it can go is outlined, where it can't is faded. */
+.adm-board.is-dragging .adm-board-col.can-drop { border-style: dashed; border-color: var(--tone); }
+.adm-board-col.is-over { background: var(--surface); box-shadow: 0 0 0 2px var(--tone) inset; }
+.adm-board-col.is-blocked { opacity: 0.45; }
+
+.adm-board-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(20, 20, 20, 0.04);
+  cursor: pointer;
+  font-size: 13px;
+  min-width: 0;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s;
+}
+.adm-board-card[draggable="true"] { cursor: grab; }
+.adm-board-card[draggable="true"]:active { cursor: grabbing; }
+.adm-board-card:hover { border-color: var(--line-2); box-shadow: var(--shadow-2); }
+.adm-board-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.adm-board-card.is-lifted { opacity: 0.4; transform: scale(0.98); }
+.adm-board-move { position: absolute; top: 6px; inset-inline-end: 4px; }
+.adm-board-move .adm-icon-btn { width: 28px; height: 28px; }
+.adm-board-empty { display: grid; place-items: center; min-height: 72px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--ink-3); font-size: 12.5px; text-align: center; padding: 10px; }
+.adm-board-col.can-drop .adm-board-empty { border-color: var(--tone); color: var(--ink-2); }
+.adm-board-skel { display: grid; gap: 8px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.adm-board-more { border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px; cursor: pointer; border-radius: 8px; }
+.adm-board-more:hover { background: var(--surface); }
+.adm-board-more:disabled { color: var(--ink-3); cursor: default; }
+
+/* What a card shows */
+.adm-bc-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; padding-inline-end: 24px; font-weight: 650; font-size: 13.5px; line-height: 1.3; }
+.adm-bc-title > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.adm-bc-text { margin: 0; color: var(--ink-2); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.adm-bc-text.is-3 { -webkit-line-clamp: 3; }
+.adm-bc-meta { display: flex; align-items: center; gap: 5px; color: var(--ink-3); font-size: 12px; min-width: 0; }
+.adm-bc-meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-bc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink-3); font-size: 12px; padding-top: 6px; border-top: 1px solid var(--line); }
+.adm-bc-foot .adm-mono { font-size: 11.5px; }
+.adm-bc-listing { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px; border-radius: 8px; background: var(--surface-2); font-size: 12px; }
+.adm-bc-listing img, .adm-bc-listing .adm-bc-noimg { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: var(--surface-3); }
+.adm-bc-listing span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-bc-who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.adm-bc-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .adm-board { --col-w: min(84vw, 300px); scroll-snap-type: x mandatory; }
+  .adm-board-col { max-height: calc(100vh - 180px); }
 }

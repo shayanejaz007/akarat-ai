@@ -3,28 +3,33 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ALL_CITIES, ALL_NEIGHBORHOODS, GOVERNORATES } from "../../../lib/reference";
+import { Board, useBoard } from "../_components/board";
 import { useAdmin } from "../_components/context";
 import { CopyButton, useFeedback } from "../_components/feedback";
 import { Icon } from "../_components/icons";
 import {
-  Badge, Button, Callout, Card, Chips, Drawer, Empty, Figure, KV, LoadError, PageHeader, Pager, SearchInput, Section, Select,
-  Skeleton, SkeletonRows, StatusBadge, TableScroll, Toolbar, cx,
+  Badge, Button, Callout, Card, Drawer, Empty, Figure, KV, LoadError, PageHeader, SearchInput, Section, Select,
+  Skeleton, StatusBadge, Toolbar, cx,
 } from "../_components/ui";
-import { ApiError, qs, useList, useQuery, useSearchText } from "../_lib/api";
+import { ApiError, qs, useQuery, useSearchText } from "../_lib/api";
 import { ago, dayLong, full, humanize, when, whatsapp } from "../_lib/format";
-import { PLATFORM, SERVICE_NEXT, SERVICE_STATUS, TIME_WINDOW, URGENCY, labelOf } from "../_lib/labels";
+import {
+  PLATFORM, SERVICE_OPEN, SERVICE_STATUS, SERVICE_STATUSES, TIME_WINDOW, URGENCY, labelOf, serviceCanMove,
+} from "../_lib/labels";
 import type { ServiceCategory, ServiceDetail, ServiceEvent, ServiceRow } from "../_lib/types";
 
 /*
  * Service requests (GET/PATCH /api/admin/services, 0024_services.sql): what
  * customers asked for, where and when, and what the team has done about it.
- * Every change goes through admin_service_update(), which records it in the
- * request's history and tells the customer when it is meant for them. No
+ * A board with a column per status: a request moves by dragging its card, or
+ * through the card's menu. Every change goes through admin_service_update(),
+ * which records it in the request's history and tells the customer. No
  * price, contractor or promise reaches the customer unless an admin writes
  * it in a note for them.
  */
 
-const DEFAULTS = { status: "open", q: "", category: "", governorate: "", urgency: "", from: "", to: "", page: "0" };
+const DEFAULTS = { q: "", category: "", governorate: "", urgency: "", from: "", to: "" };
+const oldestFirst = (status: string) => SERVICE_OPEN.includes(status);
 
 const nameOf = (list: { id: string; en: string }[], id: string | null | undefined) =>
   id ? list.find(p => p.id === id)?.en ?? humanize(id) : null;
@@ -35,25 +40,24 @@ const placeOf = (r: { city_id: string; neighborhood_id: string | null; governora
 
 export default function ServicesPage() {
   const { api, overview, refreshOverview } = useAdmin();
+  const { toast, confirm, ask } = useFeedback();
   const [query, setQuery] = useQuery(DEFAULTS);
-  const [text, setText] = useSearchText(query.q, q => setQuery({ q, page: "0" }));
-  const page = Number(query.page) || 0;
-  const list = useList<ServiceRow>(
+  const [text, setText] = useSearchText(query.q, q => setQuery({ q }));
+  const board = useBoard<ServiceRow>({
     api,
-    "/api/admin/services",
-    "requests",
-    qs({
-      status: query.status === "all" ? "" : query.status, q: query.q, category: query.category, governorate: query.governorate,
-      urgency: query.urgency, from: query.from, to: query.to, page,
-    }),
-  );
+    path: "/api/admin/services",
+    key: "requests",
+    statuses: SERVICE_STATUSES,
+    query: qs({ q: query.q, category: query.category, governorate: query.governorate, urgency: query.urgency, from: query.from, to: query.to }),
+    oldestFirst,
+  });
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const s = overview?.services;
   const counts = s?.byStatus;
-  const rows = list.rows;
   const filtered = !!(query.q || query.category || query.governorate || query.urgency || query.from || query.to);
-  const notSetUp = list.error?.status === 501;
+  const notSetUp = board.error?.status === 501;
+  const { reload, place, columns } = board;
 
   useEffect(() => {
     api<{ categories: ServiceCategory[] }>("/api/admin/service-categories")
@@ -63,21 +67,54 @@ export default function ServicesPage() {
 
   // A link to one request (/admin/services?q=SR-000123) opens it.
   useEffect(() => {
-    if (rows?.length === 1 && query.q && rows[0].ref.toLowerCase() === query.q.toLowerCase()) setOpenId(rows[0].id);
-  }, [rows, query.q]);
+    if (!columns || !query.q) return;
+    const hit = Object.values(columns).flatMap(c => c.rows).filter(r => r.ref.toLowerCase() === query.q.toLowerCase());
+    if (hit.length === 1) setOpenId(hit[0].id);
+  }, [columns, query.q]);
 
   const catName = (id: string) => categories.find(c => c.id === id)?.name_en ?? humanize(id);
   const changed = useCallback(async () => {
-    await list.reload();
+    await reload();
     void refreshOverview();
-  }, [list, refreshOverview]);
+  }, [reload, refreshOverview]);
+
+  async function move(r: ServiceRow, to: string) {
+    if (!serviceCanMove(r.status, to)) return;
+    const label = SERVICE_STATUS[to].label;
+    let note: string | null = null;
+    if (to === "rejected") {
+      note = await ask({
+        title: `Reject ${r.ref}?`,
+        body: "The customer is told, with your note. It can be reopened later if this was a mistake.",
+        label: "Why, for the customer",
+        placeholder: "For example: we don't cover Aqaba yet.",
+        required: true,
+        maxLength: 1000,
+        confirm: "Reject",
+        danger: true,
+      });
+      if (note === null) return;
+    } else if (to === "completed") {
+      const ok = await confirm({ title: `Mark ${r.ref} completed?`, body: "The customer is told the work is done.", confirm: "Mark completed" });
+      if (!ok) return;
+    }
+    place(r.id, to);
+    try {
+      await api("/api/admin/services", { method: "PATCH", body: { id: r.id, status: to, note: note?.trim() || undefined, notePublic: !!note?.trim() } });
+      toast({ tone: "good", title: `Moved to ${label.toLowerCase()}`, body: `${r.ref} · the customer is told` });
+    } catch (e) {
+      toast({ tone: "bad", title: "Couldn't move it", body: (e as Error).message });
+      await reload();
+    }
+    void refreshOverview();
+  }
 
   return (
     <>
       <PageHeader
         title="Service requests"
-        subtitle="Customers are told about status changes and the notes you write for them."
-        actions={<Button icon="refresh" variant="ghost" onClick={() => void changed()} loading={list.loading && !!rows}>Refresh</Button>}
+        subtitle="Drag a request to another column to change its status. Customers are told about status changes and the notes you write for them."
+        actions={<Button icon="refresh" variant="ghost" onClick={() => void changed()} loading={board.loading && !!columns}>Refresh</Button>}
       />
 
       {s && (
@@ -89,43 +126,27 @@ export default function ServicesPage() {
         </div>
       )}
 
-      <Chips
-        label="Status"
-        value={query.status}
-        onChange={status => setQuery({ status, page: "0" })}
-        options={[
-          { value: "open", label: "Open", count: counts ? counts.pending + counts.under_review + counts.accepted + counts.in_progress : undefined },
-          { value: "pending", label: "New", count: counts?.pending, urgent: true },
-          { value: "under_review", label: "Under review", count: counts?.under_review },
-          { value: "accepted", label: "Accepted", count: counts?.accepted },
-          { value: "in_progress", label: "In progress", count: counts?.in_progress },
-          { value: "completed", label: "Completed", count: counts?.completed },
-          { value: "rejected", label: "Rejected", count: counts?.rejected },
-          { value: "cancelled", label: "Cancelled", count: counts?.cancelled },
-          { value: "all", label: "All", count: s?.total },
-        ]}
-      />
       <Toolbar>
         <SearchInput value={text} onChange={setText} placeholder="Reference (SR-000123), name, phone or email" label="Search service requests" />
         <Select
           small
           label="Category"
           value={query.category}
-          onChange={category => setQuery({ category, page: "0" })}
+          onChange={category => setQuery({ category })}
           options={[{ value: "", label: "Every category" }, ...categories.map(c => ({ value: c.id, label: c.active ? c.name_en : `${c.name_en} (off)` }))]}
         />
         <Select
           small
           label="Governorate"
           value={query.governorate}
-          onChange={governorate => setQuery({ governorate, page: "0" })}
+          onChange={governorate => setQuery({ governorate })}
           options={[{ value: "", label: "Every governorate" }, ...GOVERNORATES.map(g => ({ value: g.id, label: g.en }))]}
         />
         <Select
           small
           label="Urgency"
           value={query.urgency}
-          onChange={urgency => setQuery({ urgency, page: "0" })}
+          onChange={urgency => setQuery({ urgency })}
           options={[
             { value: "", label: "Any urgency" },
             { value: "high", label: "Urgent or emergency" },
@@ -134,94 +155,69 @@ export default function ServicesPage() {
         />
         <label className="adm-date">
           <span>From</span>
-          <input type="date" value={query.from} max={query.to || undefined} onChange={e => setQuery({ from: e.target.value, page: "0" })} />
+          <input type="date" value={query.from} max={query.to || undefined} onChange={e => setQuery({ from: e.target.value })} />
         </label>
         <label className="adm-date">
           <span>To</span>
-          <input type="date" value={query.to} min={query.from || undefined} onChange={e => setQuery({ to: e.target.value, page: "0" })} />
+          <input type="date" value={query.to} min={query.from || undefined} onChange={e => setQuery({ to: e.target.value })} />
         </label>
         {filtered && (
-          <Button size="sm" variant="ghost" icon="x" onClick={() => { setText(""); setQuery({ q: "", category: "", governorate: "", urgency: "", from: "", to: "", page: "0" }); }}>
+          <Button size="sm" variant="ghost" icon="x" onClick={() => { setText(""); setQuery({ q: "", category: "", governorate: "", urgency: "", from: "", to: "" }); }}>
             Clear filters
           </Button>
         )}
-        {(query.status === "open" || query.status === "pending") && <span className="adm-toolbar-note"><Icon name="clock" size={14} /> Oldest first</span>}
       </Toolbar>
 
-      {list.error && !notSetUp && <LoadError error={list.error} onRetry={() => void list.reload()} />}
+      {board.error && !notSetUp && <LoadError error={board.error} onRetry={() => void reload()} />}
 
-      <Card flush>
-        {notSetUp ? (
+      {notSetUp ? (
+        <Card flush>
           <Empty
             icon="wrench"
             title="Not set up yet"
             body={<>Run <code>supabase/migrations/0023_locations.sql</code> and then <code>0024_services.sql</code> in Supabase → SQL Editor.</>}
           />
-        ) : !rows ? (
-          <SkeletonRows cols={6} />
-        ) : rows.length === 0 ? (
-          <Empty
-            icon={query.status === "pending" || query.status === "open" ? "circleCheck" : "wrench"}
-            title={filtered ? "No requests match" : query.status === "open" ? "Nothing open" : "Nothing here"}
-            body={filtered ? "Try other filters." : query.status === "open" ? "New requests from the website and the app land here." : undefined}
-          />
-        ) : (
-          <TableScroll label="Service requests" busy={list.loading}>
-            <table className="adm-table">
-              <thead>
-                <tr>
-                  <th scope="col">Request</th>
-                  <th scope="col">Customer</th>
-                  <th scope="col">Where</th>
-                  <th scope="col">Preferred</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Received</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(r => (
-                  <tr key={r.id} className={cx("is-clickable", r.status === "pending" && "is-unread")} onClick={() => setOpenId(r.id)}>
-                    <td>
-                      <div className="adm-sv-cell">
-                        <div className="adm-sv-cell-top">
-                          <button type="button" className="adm-row-title" onClick={e => { e.stopPropagation(); setOpenId(r.id); }}>
-                            {r.custom_service || catName(r.category_id)}
-                          </button>
-                          {r.urgency !== "normal" && <StatusBadge map={URGENCY} value={r.urgency} />}
-                        </div>
-                        <div className="adm-cell-sub adm-sv-desc" dir="auto">{r.description}</div>
-                        <div className="adm-cell-sub">
-                          <span className="adm-mono">{r.ref}</span>
-                          {r.photoCount > 0 && <> · <Icon name="image" size={12} /> {r.photoCount}</>}
-                          {r.assignee && <> · {r.assignee.name || "Assigned"}</>}
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="adm-cell-strong">{r.contact_name}</div>
-                      <div className="adm-cell-sub" dir="ltr">{r.contact_phone}</div>
-                    </td>
-                    <td>
-                      <div>{placeOf(r)}</div>
-                      <div className="adm-cell-sub">{nameOf(GOVERNORATES, r.governorate_id)}</div>
-                    </td>
-                    <td className="adm-nowrap">
-                      <div>{dayLong(r.preferred_date)}</div>
-                      <div className="adm-cell-sub">{TIME_WINDOW[r.preferred_window] ?? r.preferred_window}</div>
-                    </td>
-                    <td><StatusBadge map={SERVICE_STATUS} value={r.status} /></td>
-                    <td className="adm-nowrap" title={when(r.created_at)}>
-                      {ago(r.created_at)}
-                      <div className="adm-cell-sub">{PLATFORM[r.platform ?? ""] ?? "—"}</div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
-        )}
-        {rows && rows.length > 0 && <Pager page={page} pageSize={list.pageSize} total={list.total} onPage={p => setQuery({ page: String(p) })} />}
-      </Card>
+        </Card>
+      ) : (
+        <Board
+          label="Service requests by status"
+          statuses={SERVICE_STATUSES}
+          labels={{ ...SERVICE_STATUS, cancelled: { ...SERVICE_STATUS.cancelled, label: "Cancelled" } }}
+          board={board}
+          canMove={serviceCanMove}
+          onMove={(r, to) => void move(r, to)}
+          onOpen={r => setOpenId(r.id)}
+          cardLabel={r => `${r.ref}, ${r.custom_service || catName(r.category_id)}, from ${r.contact_name}`}
+          hints={{ pending: "Oldest first", cancelled: "Withdrawn by the customer" }}
+          empty={{
+            pending: filtered ? "No new requests match" : "No new requests",
+            cancelled: "None cancelled",
+          }}
+          card={r => (
+            <>
+              <div className="adm-bc-title">
+                <span>{r.custom_service || catName(r.category_id)}</span>
+                {r.urgency !== "normal" && <StatusBadge map={URGENCY} value={r.urgency} />}
+              </div>
+              <p className="adm-bc-text" dir="auto">{r.description}</p>
+              <div className="adm-bc-meta"><Icon name="user" size={13} /><span>{r.contact_name}</span></div>
+              <div className="adm-bc-meta"><Icon name="pin" size={13} /><span>{placeOf(r)}</span></div>
+              <div className="adm-bc-meta">
+                <Icon name="calendar" size={13} />
+                <span>{dayLong(r.preferred_date)} · {TIME_WINDOW[r.preferred_window] ?? r.preferred_window}</span>
+              </div>
+              <div className="adm-bc-foot">
+                <span className="adm-mono">{r.ref}</span>
+                <span className="adm-bc-who">
+                  {r.photoCount > 0 && <><Icon name="image" size={12} /> {r.photoCount}</>}
+                  {r.assignee && <span title="Assigned to">· {r.assignee.name || "Assigned"}</span>}
+                </span>
+                <span title={when(r.created_at)}>{ago(r.created_at)}</span>
+              </div>
+            </>
+          )}
+        />
+      )}
 
       <RequestDrawer id={openId} onClose={() => setOpenId(null)} onChanged={changed} catName={catName} />
     </>
@@ -312,7 +308,7 @@ function RequestDrawer({ id, onClose, onChanged, catName }: {
   }
 
   const title = r ? `${r.ref} · ${r.custom_service || r.category?.name_en || catName(r.category_id)}` : id ? "Loading…" : "";
-  const moves = r ? SERVICE_NEXT[r.status] ?? [] : [];
+  const moves = r ? SERVICE_STATUSES.filter(to => serviceCanMove(r.status, to)) : [];
   const photo = r && shown !== null ? r.photoUrls[shown] : null;
 
   return (
