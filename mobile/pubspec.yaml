@@ -54,6 +54,7 @@ dependencies:
   audio_session: ^0.2.4
   record: ^7.2.0
   web_socket_channel: ^3.0.3
+  geocoding: ^5.1.0
 
 dev_dependencies:
   flutter_test:

@@ -600,6 +600,7 @@ class GooglePinPicker extends ConsumerStatefulWidget {
     required this.initial,
     required this.center,
     required this.onChanged,
+    this.onLocated,
     this.centerZoom = 12,
   });
   final LatLngPoint? initial;
@@ -609,6 +610,9 @@ class GooglePinPicker extends ConsumerStatefulWidget {
   /// closer than a city, a city closer than a governorate.
   final double centerZoom;
   final ValueChanged<LatLngPoint> onChanged;
+
+  /// "My location" dropped the pin (see `PinPicker`); [onChanged] without it.
+  final ValueChanged<LatLngPoint>? onLocated;
 
   @override
   ConsumerState<GooglePinPicker> createState() => _GooglePinPickerState();
@@ -701,6 +705,10 @@ class _GooglePinPickerState extends ConsumerState<GooglePinPicker> {
             onFound: (at) {
               setState(() => _here = true);
               _move(_map, CameraUpdate.newLatLngZoom(LatLng(at.lat, at.lng), 17), animate: true);
+              pinHere(context, at, (at) {
+                setState(() => _pin = at);
+                (widget.onLocated ?? widget.onChanged)(at);
+              });
             },
           ),
         ),

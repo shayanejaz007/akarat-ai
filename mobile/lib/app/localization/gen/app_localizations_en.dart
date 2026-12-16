@@ -3393,6 +3393,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapLocateSettings => 'Settings';
 
   @override
+  String get mapLocateAbroad => 'You’re outside Jordan. Tap the map on the place instead.';
+
+  @override
   String get talkThinking => 'Thinking…';
 
   @override

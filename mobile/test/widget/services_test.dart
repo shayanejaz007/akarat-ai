@@ -1,5 +1,7 @@
 // The Services screens: the categories and their search, the request form's
 // checks and its place picker, and My service requests, in both languages.
+import 'package:akarat/core/utils/geo.dart';
+import 'package:akarat/core/widgets/locate.dart';
 import 'package:akarat/features/services/my_service_requests_screen.dart';
 import 'package:akarat/features/services/service_request_screen.dart';
 import 'package:akarat/features/services/services_models.dart';
@@ -153,6 +155,58 @@ void main() {
     expect(find.text('Abdoun · Amman'), findsOneWidget);
   });
 
+  group('My location on the request form', () {
+    // Abdoun, Amman.
+    const here = LatLngPoint(31.9470, 35.8830);
+
+    Future<void> locate(WidgetTester tester, {String street = '', String typed = ''}) async {
+      await pumpScreen(
+        tester,
+        const ServiceRequestScreen(categoryId: 'plumbing'),
+        overrides: [
+          ...await _deps(),
+          locatorProvider.overrideWithValue(const _FakeLocator((at: here, problem: null))),
+          streetFinderProvider.overrideWithValue(_FakeStreets(street)),
+        ],
+      );
+      await tester.pumpAndSettle();
+      if (typed.isNotEmpty) {
+        await tester.scrollUntilVisible(find.text('Area *'), 300, scrollable: find.byType(Scrollable).first);
+        await tester.enterText(find.byType(TextField).at(_streetField(tester)), typed);
+      }
+      await tester.scrollUntilVisible(find.byTooltip('Go to my location'), 300, scrollable: find.byType(Scrollable).first);
+      // To the top of the form, clear of the send bar along the bottom.
+      await tester.ensureVisible(find.byTooltip('Go to my location'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Go to my location'));
+      await tester.pumpAndSettle();
+    }
+
+    String areaLabel() {
+      final p = Places.bundled;
+      final near = p.nearest(here.lat, here.lng);
+      return p.placeLabel(near.city, near.hood, 'en');
+    }
+
+    testWidgets('drops the pin, names the area and fills the street, so nothing is left to fill', (tester) async {
+      await locate(tester, street: 'Cairo St 9, Abdoun');
+      expect(find.text(areaLabel()), findsWidgets);
+      expect(find.widgetWithText(TextField, 'Cairo St 9, Abdoun'), findsOneWidget);
+      expect(find.text('31.94700, 35.88300'), findsOneWidget);
+    });
+
+    testWidgets('with no street known, the street line names the area', (tester) async {
+      await locate(tester);
+      expect(find.widgetWithText(TextField, areaLabel().replaceAll(' · ', ', ')), findsOneWidget);
+    });
+
+    testWidgets('a street the person typed is kept', (tester) async {
+      await locate(tester, street: 'Cairo St 9, Abdoun', typed: 'Building 4, 2nd floor');
+      expect(find.widgetWithText(TextField, 'Building 4, 2nd floor'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Cairo St 9, Abdoun'), findsNothing);
+    });
+  });
+
   testWidgets("my requests: where each stands, the team's note, and cancelling while it still can be", (tester) async {
     await pumpScreen(tester, const MyServiceRequestsScreen(), overrides: await _deps(mine: [_request]));
     await tester.pumpAndSettle();
@@ -162,4 +216,26 @@ void main() {
     expect(find.text('Cancel request'), findsOneWidget);
     expect(find.textContaining('Abdoun · Amman'), findsOneWidget);
   });
+}
+
+/// Which TextField is the street line: the one after the description.
+int _streetField(WidgetTester tester) {
+  final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+  return fields.indexWhere((f) => f.maxLength == 300);
+}
+
+class _FakeLocator extends Locator {
+  const _FakeLocator(this.result);
+  final LocateResult result;
+
+  @override
+  Future<LocateResult> find() async => result;
+}
+
+class _FakeStreets extends StreetFinder {
+  const _FakeStreets(this.street);
+  final String street;
+
+  @override
+  Future<String> find(LatLngPoint at, String lang) async => street;
 }

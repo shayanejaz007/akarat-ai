@@ -3926,7 +3926,8 @@ const EX_TEXT = {
     open: 'Open listing', close: 'Close', showMap: 'Map', showList: 'List',
     satellite: 'Satellite', street: 'Map',
     locate: 'My location', locating: 'Finding you…',
-    locateDenied: 'Your location could not be read. Allow it for this site in your browser.'
+    locateDenied: 'Your location could not be read. Allow it for this site in your browser.',
+    locateAbroad: 'Your location is outside Jordan. Drop the pin on the place instead.'
   },
   ar: {
     title: 'استكشف', place: 'المدينة أو المنطقة', anyType: 'كل الأنواع', anyBeds: 'أي عدد غرف',
@@ -3939,7 +3940,8 @@ const EX_TEXT = {
     open: 'افتح الإعلان', close: 'إغلاق', showMap: 'الخريطة', showList: 'العقارات',
     satellite: 'قمر صناعي', street: 'خريطة',
     locate: 'موقعي', locating: 'جارٍ تحديد موقعك…',
-    locateDenied: 'تعذّرت قراءة موقعك. اسمح بذلك لهذا الموقع في المتصفح.'
+    locateDenied: 'تعذّرت قراءة موقعك. اسمح بذلك لهذا الموقع في المتصفح.',
+    locateAbroad: 'موقعك خارج الأردن. ضع الدبوس على المكان بنفسك.'
   }
 };
 
@@ -4070,6 +4072,7 @@ const SV_TEXT = {
       address: 'Write the street and building (at least 3 characters).',
       lat: 'The pin is outside Jordan. Move it, or remove it.',
       locDenied: 'Your location could not be read. Allow it in the browser, or choose the area above.',
+      locAbroad: 'Your location is outside Jordan. Choose the area above, or drop the pin on the place.',
       preferred_date: 'Choose a day from today up to six months ahead.',
       preferred_window: 'Choose a time of day.',
       urgency: 'Choose how urgent it is.',
@@ -4206,6 +4209,7 @@ const SV_TEXT = {
       address: 'اكتب الشارع والبناية (3 أحرف على الأقل).',
       lat: 'الدبوس خارج الأردن. حرّكه أو أزله.',
       locDenied: 'تعذّرت قراءة موقعك. اسمح بذلك في المتصفح، أو اختر المنطقة أعلاه.',
+      locAbroad: 'موقعك خارج الأردن. اختر المنطقة أعلاه، أو ضع الدبوس على المكان.',
       preferred_date: 'اختر يوماً من اليوم وحتى ستة أشهر قادمة.',
       preferred_window: 'اختر الوقت من اليوم.',
       urgency: 'اختر مدى الاستعجال.',
@@ -5311,46 +5315,80 @@ class Component extends DCLogic {
     });
   }
 
+  // The area a point is in: the nearest town and neighbourhood that can be
+  // chosen in the pickers (anything once 0023 is in, the core before).
+  areaAt(at) {
+    if (!this.P || !this.GEO) return null;
+    const near = this.GEO.nearestArea({
+      CITIES: this.P.cities.filter(c => this.placeOK('city', c)),
+      NEIGHBORHOODS: this.P.hoods.filter(h => this.placeOK('hood', h))
+    }, at);
+    if (!near.city_id) return null;
+    return { governorate_id: this.P.govOfCity(near.city_id) || '', city_id: near.city_id, neighborhood_id: near.neighborhood_id || '' };
+  }
+
   // A dropped pin names the area when none is chosen yet; a chosen one is
-  // the person's, and a pin only refines where in it they are.
-  svMovePin(at) {
+  // the person's, and a pin only refines where in it they are. "Use my
+  // location" (here) is the person saying where they are, so it names the
+  // area and the street line, and the form can be sent as it stands.
+  svMovePin(at, { here = false } = {}) {
     const patch = { lat: Number(at.lat.toFixed(6)), lng: Number(at.lng.toFixed(6)) };
     const f = this.state.svForm || {};
     const inJordan = at.lat >= 29 && at.lat <= 33.5 && at.lng >= 34.8 && at.lng <= 39.5;
-    if (inJordan && !f.city_id && this.P && this.GEO) {
-      const near = this.GEO.nearestArea({ CITIES: this.P.cities, NEIGHBORHOODS: this.P.hoods }, at);
-      if (near.city_id) {
-        patch.city_id = near.city_id;
-        patch.governorate_id = this.P.govOfCity(near.city_id) || '';
-        patch.neighborhood_id = near.neighborhood_id || '';
-      }
+    if (inJordan && (here || !f.city_id)) {
+      const area = this.areaAt(at);
+      if (area) Object.assign(patch, area);
     }
     this.svSet(patch);
     if (!inJordan) this.setState({ svErrors: { ...this.state.svErrors, lat: 'lat' } });
-    this.svReverse(at);
+    this.svReverse(at, { here: here && inJordan });
   }
 
-  async svReverse(at) {
+  async svReverse(at, { here = false } = {}) {
     const seq = (this._svRevSeq = (this._svRevSeq || 0) + 1);
     this.setState({ svPinAddress: '' });
-    const text = this._maps && this.GEO && this.GEO.reverseGeocode ? await this.GEO.reverseGeocode(this._maps, at) : '';
-    if (seq === this._svRevSeq) this.setState({ svPinAddress: text });
+    const geo = this._maps && this.GEO && this.GEO.reversePlace
+      ? await this.GEO.reversePlace(this._maps, at)
+      : { text: '', street: '' };
+    if (seq !== this._svRevSeq) return;
+    this.setState({ svPinAddress: geo.text });
+    if (!here) return;
+    // The street line is filled only while it is empty or still holds what
+    // was filled last time: anything typed there is the person's.
+    const f = this.state.svForm || {};
+    const typed = (f.address || '').trim();
+    if (typed && typed !== this._svAutoAddress) return;
+    const line = geo.street || this.svAreaLine(f) || '';
+    if (!line) return;
+    this._svAutoAddress = line.slice(0, 300);
+    this.svSet({ address: this._svAutoAddress });
+  }
+
+  // "Khalda, Amman": the area in words, when Google has no street.
+  svAreaLine(f) {
+    if (!this.P || !f || !f.city_id) return '';
+    const ar = this.state.lang === 'ar';
+    return (this.P.placeLabel(f.city_id, f.neighborhood_id || null, ar ? 'ar' : 'en') || '').split(' · ').join(ar ? '، ' : ', ');
   }
 
   svLocate() {
+    if (this.state.svLocating) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       this.setState({ svErrors: { ...this.state.svErrors, lat: 'locDenied' } });
       return;
     }
     this.setState({ svLocating: true });
-    navigator.geolocation.getCurrentPosition(pos => {
-      const at = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    this.whereAmI().then(at => {
       this.setState({ svLocating: false });
-      this.svMovePin(at);
+      if (!(at.lat >= 29 && at.lat <= 33.5 && at.lng >= 34.8 && at.lng <= 39.5)) {
+        this.setState({ svErrors: { ...this.state.svErrors, lat: 'locAbroad' } });
+        return;
+      }
+      this.svMovePin(at, { here: true });
       if (this._svPin) this._svPin.moveTo(at, 17);
     }, () => {
       this.setState({ svLocating: false, svErrors: { ...this.state.svErrors, lat: 'locDenied' } });
-    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    });
   }
 
   svClearPin() {
@@ -6874,7 +6912,7 @@ class Component extends DCLogic {
   // Dropping or dragging the pin. The coordinate is the owner's, but city_id
   // and neighborhood_id stay ours: they are foreign keys, and search, the
   // Arabic place names and dedupe all read them rather than the raw point.
-  movePin({ lat, lng }) {
+  movePin({ lat, lng }, { here = false } = {}) {
     const form = { ...(this.state.form || this.blankListing()), lat, lng };
     if (this.GEO && (this.P || this.M)) {
       // Snapped to every town once the full list is in (and the database
@@ -6888,18 +6926,28 @@ class Component extends DCLogic {
       form.neighborhood_id = snapped.neighborhood_id || '';
     }
     this.setState({ form, formError: '' });
-    this.pinReverse({ lat, lng });
+    this.pinReverse({ lat, lng }, { here });
   }
 
   // The street address under a dropped pin, shown below the map (and kept
   // as the listing's address when the owner has not picked one from the
   // search). Empty without the Geocoding API; the area name stands in.
-  async pinReverse(at) {
+  async pinReverse(at, { here = false } = {}) {
     const seq = (this._revSeq = (this._revSeq || 0) + 1);
     this.setState({ pinAddress: '' });
-    const text = this._maps && this.GEO && this.GEO.reverseGeocode ? await this.GEO.reverseGeocode(this._maps, at) : '';
+    const geo = this._maps && this.GEO && this.GEO.reversePlace
+      ? await this.GEO.reversePlace(this._maps, at)
+      : { text: '', street: '' };
     if (seq !== this._revSeq) return;
-    this.setState({ pinAddress: text });
+    this.setState({ pinAddress: geo.text });
+    // "My location" also fills the address box, while it is empty or still
+    // holds what was filled last time: anything typed there is the owner's.
+    if (!here || !geo.street) return;
+    const f = this.state.form || {};
+    const typed = (this.state.addressText || f.address || '').trim();
+    if (typed && typed !== this._autoAddress) return;
+    this._autoAddress = geo.street;
+    this.setState({ form: { ...f, address: geo.street, place_id: null }, addressText: geo.street, suggestions: [] });
   }
 
   onAddressInput(text) {
@@ -10467,19 +10515,28 @@ class Component extends DCLogic {
     }
   }
 
-  // The listing form: look at where the owner is. No pin is placed; they
-  // still choose the building themselves.
+  // The listing form: the owner is at the place. The pin drops where they
+  // are, and the town, neighbourhood and street fill from it; they can
+  // still drag it onto the exact building.
   async pinLocate() {
     if (this.state.pinLocating || !this._pin) return;
     this.setState({ pinLocating: true, mapError: '' });
+    const T = EX_TEXT[this.state.lang === 'ar' ? 'ar' : 'en'];
+    let at;
     try {
-      const at = await this.whereAmI();
-      if (this._pin) (this._pin.center || this._pin.moveTo).call(this._pin, at, 17);
-      this.setState({ pinLocating: false });
+      at = await this.whereAmI();
     } catch (e) {
-      const ar = this.state.lang === 'ar';
-      this.setState({ pinLocating: false, mapError: EX_TEXT[ar ? 'ar' : 'en'].locateDenied });
+      this.setState({ pinLocating: false, mapError: T.locateDenied });
+      return;
     }
+    this.setState({ pinLocating: false });
+    if (!(at.lat >= 29 && at.lat <= 33.5 && at.lng >= 34.8 && at.lng <= 39.5)) {
+      this.setState({ mapError: T.locateAbroad });
+      return;
+    }
+    if (!this._pin) return;
+    this._pin.moveTo(at, 17);
+    this.movePin(at, { here: true });
   }
 
   exHover(id) {
@@ -10766,7 +10823,9 @@ class Component extends DCLogic {
       svIsEmergency: !!f && f.urgency === 'emergency',
       // The side panel: the request as it stands, filled in as they go.
       svSummary: f ? [
-        [T.sum.where, [near, (f.address || '').trim()].filter(Boolean).join(ar ? '، ' : ', ')],
+        // The street line can hold just the area ("Use my location" with no
+        // street known); it is not said twice.
+        [T.sum.where, [near, (f.address || '').trim()].filter((x, i) => x && !(i === 1 && x === this.svAreaLine(f))).join(ar ? '، ' : ', ')],
         [T.sum.when, f.preferred_date ? `${fmtDay(f.preferred_date, ar)} · ${T.windows[f.preferred_window] || T.windows.any}` : ''],
         [T.sum.urgency, f.urgency ? T.urgency[f.urgency][0] : ''],
         [T.sum.photos, f.photos && f.photos.length ? f.photos.length.toLocaleString(numLocale) : '']

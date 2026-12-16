@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geocoding/geocoding.dart' as gc;
 import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +42,63 @@ class Locator {
 
 /// Overridable, so tests never touch the device's location.
 final locatorProvider = Provider<Locator>((ref) => const Locator());
+
+/// The street a point is on, in the app's language, from the phone's own
+/// geocoder (Apple's on iOS, Google's on Android): no key, and nothing of
+/// ours in between. '' when it knows nothing finer than a town, or is
+/// offline; the caller then names the area.
+class StreetFinder {
+  const StreetFinder();
+
+  Future<String> find(LatLngPoint at, String lang) async {
+    try {
+      final marks = await gc.Geocoding(locale: Locale(lang == 'ar' ? 'ar' : 'en'))
+          .placemarkFromCoordinates(at.lat, at.lng)
+          .timeout(const Duration(seconds: 8));
+      return streetLine(marks, lang);
+    } on Object {
+      return '';
+    }
+  }
+}
+
+/// Overridable, so tests never call the platform geocoder.
+final streetFinderProvider = Provider<StreetFinder>((ref) => const StreetFinder());
+
+// Plus codes ("8G3Q+2V") mean nothing to someone at the door.
+final _plusCode = RegExp(r'^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b', caseSensitive: false);
+
+/// "Wasfi Al-Tal Street 23, Khalda": the first result with a street, its
+/// number, and the area it is in. The town and country are left out: the
+/// form's place field already holds them. Mirrors streetOf in lib/geo.js.
+String streetLine(List<gc.Placemark> marks, String lang) {
+  for (final m in marks) {
+    final road = (m.thoroughfare ?? '').trim();
+    if (road.isEmpty || _plusCode.hasMatch(road)) continue;
+    final number = (m.subThoroughfare ?? '').trim();
+    final area = (m.subLocality ?? '').trim();
+    final seen = <String>{};
+    return [number.isEmpty ? road : '$road $number', area]
+        .where((x) => x.isNotEmpty && !_plusCode.hasMatch(x) && seen.add(x))
+        .join(lang == 'ar' ? '، ' : ', ');
+  }
+  return '';
+}
+
+/// Inside Jordan's box, as the forms check a pin.
+bool inJordan(LatLngPoint p) => p.lat >= 29 && p.lat <= 33.5 && p.lng >= 34.8 && p.lng <= 39.5;
+
+/// What a pin map does with "my location": the person is at the place, so
+/// the pin drops where they are and [onPinned] hears of it. Outside Jordan
+/// nothing is pinned, and a snackbar says why.
+bool pinHere(BuildContext context, LatLngPoint at, ValueChanged<LatLngPoint> onPinned) {
+  if (!inJordan(at)) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.mapLocateAbroad)));
+    return false;
+  }
+  onPinned(at);
+  return true;
+}
 
 /// A round white button on a map that finds the phone and hands the point
 /// to [onFound]; the map moves there. A refusal is explained in a snackbar.

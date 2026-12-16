@@ -1239,6 +1239,7 @@
   "mapLocateDenied": "لا يُسمح لأكارات برؤية موقعك. اسمح بذلك من الإعدادات.",
   "mapLocateFailed": "تعذّر تحديد موقعك. حاول مجدداً.",
   "mapLocateSettings": "الإعدادات",
+  "mapLocateAbroad": "أنت خارج الأردن. اضغط على المكان في الخريطة بدلاً من ذلك.",
   "talkThinking": "أفكّر…",
   "talkSpeaking": "أتكلّم…",
   "talkPaused": "اضغط الدائرة لتتكلّم",

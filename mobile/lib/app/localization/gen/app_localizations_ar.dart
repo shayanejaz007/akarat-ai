@@ -3449,6 +3449,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mapLocateSettings => 'الإعدادات';
 
   @override
+  String get mapLocateAbroad => 'أنت خارج الأردن. اضغط على المكان في الخريطة بدلاً من ذلك.';
+
+  @override
   String get talkThinking => 'أفكّر…';
 
   @override

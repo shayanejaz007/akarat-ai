@@ -14,6 +14,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/geo.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/layout.dart';
+import '../../core/widgets/locate.dart';
 import '../../core/widgets/maps.dart';
 import '../../core/widgets/place_picker.dart';
 import '../../core/widgets/state_views.dart';
@@ -172,6 +173,40 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
         if (near.city != null) _place = near;
       }
     });
+  }
+
+  /// What the street line was last filled with by "my location": while it
+  /// still says that, a new location may replace it; anything typed stays.
+  String? _autoAddress;
+
+  /// "My location": the person is at the place. The pin drops there, the
+  /// place is the one it is in (even over an earlier choice), and the street
+  /// line fills from the phone's geocoder, or with the area when it knows no
+  /// street. The form can then be sent as it stands.
+  Future<void> _locatedHere(LatLngPoint p) async {
+    final places = ref.read(placesNowProvider).places;
+    final lang = context.lang;
+    final near = places.nearest(p.lat, p.lng);
+    setState(() {
+      _pin = p;
+      if (near.city != null) _place = near;
+      _errors = {..._errors}
+        ..remove('lat')
+        ..remove('city_id')
+        ..remove('neighborhood_id');
+    });
+    final street = await ref.read(streetFinderProvider).find(p, lang);
+    if (!mounted || _pin != p) return;
+    final typed = _address.text.trim();
+    if (typed.isNotEmpty && typed != _autoAddress) return;
+    final area = near.city == null
+        ? ''
+        : places.placeLabel(near.city, near.hood, lang).split(' · ').join(lang == 'ar' ? '، ' : ', ');
+    final line = street.isNotEmpty ? street : area;
+    if (line.isEmpty) return;
+    _autoAddress = line.length > 300 ? line.substring(0, 300) : line;
+    _address.text = _autoAddress!;
+    _clear('address');
   }
 
   Future<void> _submit(List<ServiceCategory> cats) async {
@@ -421,6 +456,7 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
                 center: centre == null ? Geo.jordanCenter : LatLngPoint(centre.lat, centre.lng),
                 centerZoom: centre?.zoom ?? 8,
                 onChanged: _setPin,
+                onLocated: (p) => unawaited(_locatedHere(p)),
               ),
             ),
           ),

@@ -1707,6 +1707,7 @@
   "mapLocateDenied": "Akarat.ai isn’t allowed to see your location. Allow it in Settings.",
   "mapLocateFailed": "Your location couldn’t be found. Try again.",
   "mapLocateSettings": "Settings",
+  "mapLocateAbroad": "You’re outside Jordan. Tap the map on the place instead.",
   "talkThinking": "Thinking…",
   "talkSpeaking": "Speaking…",
   "talkPaused": "Tap the circle to speak",

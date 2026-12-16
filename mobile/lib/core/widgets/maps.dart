@@ -630,30 +630,43 @@ class _TileLocationPreview extends ConsumerWidget {
 /// On Google's maps it opens on satellite imagery with street names, with a
 /// switch to the street map ([pinLayerProvider]); [centerZoom] is how close
 /// it looks at [center] (the chosen place) while no pin is placed.
+///
+/// "My location" drops the pin where the phone is and reports it to
+/// [onLocated] (or [onChanged] without one), so a form can fill the place
+/// from it.
 class PinPicker extends ConsumerWidget {
   const PinPicker({
     super.key,
     required this.initial,
     required this.center,
     required this.onChanged,
+    this.onLocated,
     this.centerZoom = 12,
   });
   final LatLngPoint? initial;
   final LatLngPoint center;
   final ValueChanged<LatLngPoint> onChanged;
+  final ValueChanged<LatLngPoint>? onLocated;
   final double centerZoom;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => useGoogleMaps(ref)
-      ? GooglePinPicker(initial: initial, center: center, onChanged: onChanged, centerZoom: centerZoom)
-      : _TilePinPicker(initial: initial, center: center, onChanged: onChanged);
+      ? GooglePinPicker(
+          initial: initial,
+          center: center,
+          onChanged: onChanged,
+          onLocated: onLocated,
+          centerZoom: centerZoom,
+        )
+      : _TilePinPicker(initial: initial, center: center, onChanged: onChanged, onLocated: onLocated);
 }
 
 class _TilePinPicker extends ConsumerStatefulWidget {
-  const _TilePinPicker({required this.initial, required this.center, required this.onChanged});
+  const _TilePinPicker({required this.initial, required this.center, required this.onChanged, this.onLocated});
   final LatLngPoint? initial;
   final LatLngPoint center;
   final ValueChanged<LatLngPoint> onChanged;
+  final ValueChanged<LatLngPoint>? onLocated;
 
   @override
   ConsumerState<_TilePinPicker> createState() => _TilePinPickerState();
@@ -727,6 +740,10 @@ class _TilePinPickerState extends ConsumerState<_TilePinPicker> {
                 final p = LatLng(at.lat, at.lng);
                 setState(() => _here = p);
                 _controller.move(p, 17);
+                pinHere(context, at, (at) {
+                  setState(() => _pin = at);
+                  (widget.onLocated ?? widget.onChanged)(at);
+                });
               },
             ),
           ),

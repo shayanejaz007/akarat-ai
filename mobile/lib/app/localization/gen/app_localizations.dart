@@ -6242,6 +6242,12 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get mapLocateSettings;
 
+  /// No description provided for @mapLocateAbroad.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re outside Jordan. Tap the map on the place instead.'**
+  String get mapLocateAbroad;
+
   /// No description provided for @talkThinking.
   ///
   /// In en, this message translates to:
