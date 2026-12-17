@@ -8,7 +8,9 @@ import {
   matchPlace,
   parseGeneric,
   parseOpenSooq,
+  pagePhones,
   pastedFacts,
+  plainDraft,
   placeKey,
   readListing,
   robotsAllow,
@@ -140,6 +142,50 @@ test("another site with only Open Graph tags", () => {
   assert.equal(f.title, "Villa & garden");
   assert.deepEqual(f.photos, ["https://x.jo/v.jpg"]);
   assert.throws(() => parseGeneric("<html></html>", "https://x.jo/"), ImportError);
+});
+
+test("an agency site: its gallery at full size, whole description, facts, phone; not other listings", () => {
+  const html = `<html><head>
+<meta property="og:image" content="https://agency.jo/full/a1.jpg">
+<script type="application/ld+json">{"@type":"RealEstateListing","name":"Furnished Apartment for Rent in Abdoun.","description":"Apartment in Amman. Furnished Apartment for Rent in Abdoun A beautiful apartment featuring…","offers":{"price":"15000","priceCurrency":"JOD"},"about":{"address":{"addressLocality":"Amman"},"geo":{"latitude":31.95,"longitude":35.91}},"numberOfBedrooms":2,"broker":{"@type":"RealEstateAgent","name":"Agency Real Estate"}}</script>
+</head><body>
+<header><span>AGENCY CO.</span> <span>Since 1950</span></header>
+<a class="call" href="tel:+96265666060">Call</a>
+<h1>Furnished Apartment for Rent in Abdoun.</h1>
+<div class="gallery-items lightgallery">
+ <div class="gallery-item"><img src="/img/480/a1" srcset="/img/320/a1 320w, /img/800/a1 800w"><a href="/full/a1.jpg" class="popup-image"></a></div>
+ <div class="gallery-item"><img src="/img/480/a2" srcset="/img/320/a2 320w, /img/800/a2 800w"><a href="/full/a2.jpg"></a></div>
+ <div class="gallery-item"><img data-src="/img/800/a3" src="data:image/gif;base64,R0"></div>
+</div>
+<div class="inline-facts"><h6>Floor</h6> <span>1st</span></div>
+<div class="list-single-main-item_content"><p><strong>Furnished Apartment for Rent in Abdoun</strong></p><p>A beautiful apartment featuring elegant furniture and a comfortable layout.</p><p>Balcony</p><p>Annual Rental Price: JOD 15,000.</p></div>
+<div class="details-list"><ul><li><span>Land Area:</span> 100 m&#178;</li></ul></div>
+<h3>Amenities</h3><div><ul><li> Parking</li><li> Elevator</li></ul></div>
+<h3>Similar Properties</h3>
+<div class="listing-carousel"><img src="/img/640/other1"><img src="/img/640/other2"><span>Price:</span> 99</div>
+<footer><a href="tel:+96265660701">+96265660701</a></footer>
+</body></html>`;
+  const f = parseGeneric(html, "https://agency.jo/Property/Details/43535");
+  assert.deepEqual(f.photos, ["https://agency.jo/full/a1.jpg", "https://agency.jo/full/a2.jpg", "https://agency.jo/img/800/a3"]);
+  assert.match(f.description, /^Furnished Apartment for Rent in Abdoun\nA beautiful apartment featuring elegant furniture and a comfortable layout\.\nBalcony\nAnnual Rental Price: JOD 15,000\.$/);
+  assert.equal(f.fields.Floor, "1st");
+  assert.equal(f.fields["Land Area"], "100 m²");
+  assert.equal(f.fields.amenities, "Parking, Elevator");
+  assert.equal(f.fields.Price, undefined, "nothing from the similar listings");
+  assert.equal(f.fields["AGENCY CO."], undefined, "nothing from the site's header");
+  assert.deepEqual(f.phones, ["+96265666060", "+96265660701"]);
+  assert.equal(f.advertiser, "Agency Real Estate");
+  assert.deepEqual(f.city, { en: "Amman" });
+  assert.equal(f.lat, 31.95);
+  const d = plainDraft(f);
+  assert.equal(d.phone, "+96265666060");
+  assert.equal(d.advertiser_name, "Agency Real Estate");
+  assert.match(factsMessage(f, 2026), /Contact phone \(from the page's call button\): \+96265666060/);
+});
+
+test("phone links: WhatsApp counts, the most-linked first, junk left out", () => {
+  const html = `<a href="https://wa.me/962791234567">w</a><a href="tel:0791234567">t</a><a href="tel:0791234567">t</a><a href="tel:12">x</a>`;
+  assert.deepEqual(pagePhones(html), ["0791234567", "+962791234567"]);
 });
 
 test("robots.txt: OpenSooq's listing pages are open, its contact pages are not", () => {

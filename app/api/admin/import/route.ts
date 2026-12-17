@@ -121,6 +121,34 @@ function placeIds(
   return { city_id, neighborhood_id };
 }
 
+/** Kilometres between two points. */
+function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r;
+  const dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/** The page's map pin, unless it is far from the neighbourhood the listing
+ *  names: some sites put one default pin on every listing. Then the
+ *  neighbourhood's centre, for the admin to move onto the building. */
+function pinFor(
+  p: Awaited<ReturnType<typeof places>>,
+  ids: { city_id: string | null; neighborhood_id: string | null },
+  lat: number | undefined,
+  lng: number | undefined,
+): { lat: number | null; lng: number | null; warning?: string } {
+  const hood = ids.neighborhood_id ? p.hoods.find(h => h.id === ids.neighborhood_id) : null;
+  const centre = hood?.lat != null && hood?.lng != null ? { lat: Number(hood.lat), lng: Number(hood.lng) } : null;
+  const given = lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+  if (given && centre && km(given, centre) > 3) {
+    return { ...centre, warning: `The page's map pin is ${Math.round(km(given, centre))} km from ${hood!.name_en}, so it was not used: the pin is on ${hood!.name_en}. Drag it onto the building.` };
+  }
+  if (given) return given;
+  return centre ? { ...centre, warning: `The page has no map pin: the pin is on ${hood!.name_en}. Drag it onto the building.` } : { lat: null, lng: null };
+}
+
 /* ── Routes ────────────────────────────────────────────────────────────── */
 
 export async function GET(request: NextRequest) {
@@ -182,12 +210,14 @@ async function preview(db: SupabaseClient, b: Record<string, unknown>) {
   const [draft, p, duplicate] = await Promise.all([draftFrom(facts), places(db), findDuplicate(db, facts.source, facts.sourceId)]);
   const ids = placeIds(p, [draft.city, facts.city?.en, facts.city?.ar], [draft.neighborhood, facts.neighborhood?.en, facts.neighborhood?.ar]);
   if (!ids.city_id) draft.warnings.push("The city could not be matched: choose it.");
+  const pin = pinFor(p, ids, facts.lat, facts.lng);
+  if (pin.warning) draft.warnings.push(pin.warning);
 
   return NextResponse.json({
     draft,
     ...ids,
-    lat: facts.lat ?? null,
-    lng: facts.lng ?? null,
+    lat: pin.lat,
+    lng: pin.lng,
     photos: facts.photos,
     source: facts.source,
     sourceUrl: facts.sourceUrl,

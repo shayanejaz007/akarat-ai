@@ -45,6 +45,10 @@ export type Facts = {
   lat?: number;
   lng?: number;
   photos: string[];
+  /** Phone numbers the page links to (tel:, WhatsApp), most used first. */
+  phones?: string[];
+  /** The agent or company the page names as advertising it. */
+  advertiser?: string;
 };
 
 /** A listing ready for the admin to check, in the columns Akarat stores. */
@@ -462,7 +466,156 @@ function jsonLd(html: string): Record<string, any>[] {
 
 const LISTING_LD = /RealEstateListing|Residence|Apartment|House|SingleFamilyResidence|Accommodation|Product|Offer|Place/;
 
-/** Any other site: JSON-LD when it has a listing, Open Graph otherwise. */
+/* ── Any other site ─────────────────────────────────────────────────────── */
+
+/** Text of an HTML fragment, a line per block, nothing of the markup. */
+export function htmlText(fragment: string): string {
+  return decodeEntities(
+    fragment
+      .replace(/<(script|style|noscript|svg|template)\b[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/?(p|div|li|ul|ol|h[1-6]|tr|section|article|dd|dt|table)\b[^>]*>/gi, "\n")
+      .replace(/<[^>]+>/g, " "),
+  )
+    .replace(/\u00a0/g, " ")
+    .split("\n")
+    .map(l => l.replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** The element opening at `at`, through its matching close tag. */
+function elementFrom(html: string, at: number): string {
+  const name = /^<([a-z][a-z0-9]*)/i.exec(html.slice(at, at + 20))?.[1]?.toLowerCase();
+  if (!name) return "";
+  const rx = new RegExp(`<(/?)${name}\\b[^>]*?(/?)>`, "gi");
+  rx.lastIndex = at;
+  let depth = 0;
+  let m: RegExpExecArray | null;
+  while ((m = rx.exec(html))) {
+    if (m[2]) continue; // self-closing
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return html.slice(at, m.index + m[0].length);
+    if (rx.lastIndex - at > 400_000) break;
+  }
+  return html.slice(at, at + 20_000);
+}
+
+/** Every element whose class, id or itemprop matches. */
+function elementsMarked(html: string, mark: RegExp): string[] {
+  const out: string[] = [];
+  const rx = /<(div|section|ul|article|figure|p)\b[^>]*>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = rx.exec(html)) && out.length < 200) {
+    const attrs = [...m[0].matchAll(/\b(?:class|id|itemprop)=["']([^"']*)["']/gi)].map(a => a[1]).join(" ");
+    if (mark.test(attrs)) out.push(elementFrom(html, m.index));
+  }
+  return out;
+}
+
+/** The part of the page about this listing: up to where the site starts
+ *  showing other listings ("Similar properties", "Featured", …). */
+export function listingPart(html: string): string {
+  const end = html.search(/<h[1-6][^>]*>\s*(?:<[^>]+>\s*)*(?:Similar|Related|Featured|Recommended|More (?:properties|listings)|You may also like|Other properties|عقارات مشابهة|إعلانات مشابهة|عقارات مميزة|قد يعجبك)/i);
+  return end > 0 ? html.slice(0, end) : html;
+}
+
+const IMAGE_FILE = /\.(?:jpe?g|png|webp|avif)(?:[?#]|$)/i;
+
+/** The listing's own photo gallery, each photo at the largest size offered. */
+export function galleryPhotos(html: string, pageUrl: string): string[] {
+  const part = listingPart(html);
+  const galleries = elementsMarked(part, /gallery|slider|swiper|carousel|slick|photos|images|media/i)
+    .filter(g => (g.match(/<img\b/gi)?.length ?? 0) >= 2);
+  // The outermost holds the inner ones; the first is the listing's.
+  const g = galleries[0];
+  if (!g) return [];
+  const out: string[] = [];
+  const pieces = g.split(/(?=<img\b)/i).filter(x => /^<img\b/i.test(x));
+  for (const piece of pieces) {
+    const img = piece.match(/^<img\b[^>]*>/i)![0];
+    const attr = (n: string) => img.match(new RegExp(`\\s${n}=["']([^"']+)["']`, "i"))?.[1];
+    // A link to the full-size file, before the next photo.
+    const link = [...piece.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)].map(x => x[1]).find(h => IMAGE_FILE.test(h));
+    const srcset = (attr("data-srcset") ?? attr("srcset") ?? "")
+      .split(",")
+      .map(c => c.trim().split(/\s+/))
+      .filter(c => c[0])
+      .sort((a, b) => parseFloat(b[1] ?? "0") - parseFloat(a[1] ?? "0"))[0]?.[0];
+    const best = link ?? attr("data-full") ?? attr("data-large") ?? attr("data-zoom-image") ?? srcset ?? attr("data-src") ?? attr("data-lazy") ?? attr("src");
+    if (!best || /^data:/i.test(best) || /logo|icon|avatar|placeholder|sprite|\.svg/i.test(best)) continue;
+    try {
+      out.push(new URL(decodeEntities(best), pageUrl).toString());
+    } catch {
+      /* not a URL */
+    }
+  }
+  return [...new Set(out)];
+}
+
+/** "Label: value" pairs the page lays out (fact lists, tables, badges). */
+export function labelledFields(html: string): Record<string, string> {
+  // From the listing's heading on: the site's own header has pairs too.
+  const whole = listingPart(html);
+  const h1 = whole.search(/<h1\b/i);
+  const part = h1 > 0 ? whole.slice(h1) : whole;
+  const fields: Record<string, string> = {};
+  const rx = /<(span|h[1-6]|dt|th|strong|b|label)\b[^>]*>\s*([^<>]{1,40}?)\s*:?\s*<\/\1>\s*(?:<\/?(?:span|dd|td|div|p)\b[^>]*>\s*)*([^<>]{1,160}?)\s*</gi;
+  let m: RegExpExecArray | null;
+  while ((m = rx.exec(part)) && Object.keys(fields).length < 40) {
+    const label = decodeEntities(m[2]).replace(/:\s*$/, "").trim();
+    const value = decodeEntities(m[3]).replace(/\s+/g, " ").trim();
+    if (!label || !value || !/[\p{L}\p{N}]/u.test(value) || /^(?:phone|mail|e-?mail|call|whatsapp|share|save)$/i.test(label)) continue;
+    if (!/[\p{L}]/u.test(label) || label.length > 40) continue;
+    if (!(label in fields)) fields[label] = value.slice(0, 160);
+  }
+  // Amenities and features: the list after a heading that names them.
+  const am = part.match(/<h[1-6][^>]*>\s*(?:<[^>]+>\s*)*(?:Amenities|Features|Facilities|Property features|المميزات|المرافق|الميزات|مميزات)[\s\S]{0,600}?(<ul\b[\s\S]*?<\/ul>)/i);
+  if (am) {
+    const items = [...am[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map(x => htmlText(x[1])).filter(Boolean);
+    if (items.length) fields.amenities = items.slice(0, 40).join(", ");
+  }
+  return fields;
+}
+
+/** The fullest description on the page: the shortest block that carries the
+ *  listing's own title words and more text than the summary does. */
+export function bodyDescription(html: string, title: string, summary: string): string | null {
+  const words = [...new Set(title.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])];
+  const core = summary.replace(/(?:…|\.\.\.)\s*$/, "").trim();
+  let best: string | null = null;
+  for (const el of elementsMarked(listingPart(html), /desc|content|overview|details|about|summary|body|text/i)) {
+    const t = htmlText(el);
+    if (t.length < Math.max(100, core.length * 0.6) || t.length > 8000) continue;
+    const low = t.toLowerCase();
+    const hits = words.filter(w => low.includes(w)).length;
+    if (words.length && hits < Math.ceil(words.length * 0.6)) continue;
+    if (!best || t.length < best.length) best = t;
+  }
+  return best && best.length > core.length * 0.8 ? best : null;
+}
+
+/** Phone numbers the page links to, the one it links to most first. */
+export function pagePhones(html: string): string[] {
+  const seen = new Map<string, { n: number; at: number }>();
+  const rx = /href=["'](?:tel:|https?:\/\/(?:wa\.me\/|api\.whatsapp\.com\/send\?phone=|(?:www\.)?whatsapp\.com\/send\?phone=))([+\d][\d\s().%20-]{5,24})/gi;
+  let m: RegExpExecArray | null;
+  while ((m = rx.exec(html))) {
+    const raw = decodeURIComponent(m[1]).replace(/[\s().-]/g, "");
+    const digits = raw.replace(/\D/g, "");
+    if (digits.length < 7 || digits.length > 15) continue;
+    const key = raw.startsWith("+") ? raw : digits.length > 10 && !digits.startsWith("0") ? `+${digits}` : digits;
+    const got = seen.get(key);
+    if (got) got.n++;
+    else seen.set(key, { n: 1, at: m.index });
+  }
+  return [...seen.entries()].sort((a, b) => b[1].n - a[1].n || a[1].at - b[1].at).map(([k]) => k).slice(0, 4);
+}
+
+const arabic = (s: string) => /[\u0600-\u06ff]/.test(s);
+
+/** Any other site: JSON-LD when it has a listing, Open Graph otherwise, and
+ *  the page's own gallery, description, fact list and contact links. */
 export function parseGeneric(html: string, pageUrl: string): Facts {
   const node = jsonLd(html).find(n => LISTING_LD.test([].concat(n["@type"] ?? []).join(" ")));
   const fields: Record<string, string> = {};
@@ -471,6 +624,8 @@ export function parseGeneric(html: string, pageUrl: string): Facts {
   const photos: string[] = [];
   let lat: number | undefined;
   let lng: number | undefined;
+  let locality: string | undefined;
+  let advertiser: string | undefined;
   if (node) {
     const offer = [].concat(node.offers ?? [])[0] as Record<string, any> | undefined;
     price = toNumber(offer?.price ?? node.price);
@@ -483,30 +638,45 @@ export function parseGeneric(html: string, pageUrl: string): Facts {
       const u = typeof img === "string" ? img : (img as any)?.url;
       if (typeof u === "string") photos.push(u);
     }
-    const geo = node.geo ?? node.location?.geo;
+    const place = node.about ?? node.location ?? node.itemOffered ?? {};
+    const geo = node.geo ?? place.geo;
     lat = toNumber(geo?.latitude);
     lng = toNumber(geo?.longitude);
+    const address = node.address ?? place.address;
+    locality = typeof address === "object" ? address?.addressLocality : undefined;
+    const who = node.broker ?? node.seller ?? node.offeredBy ?? offer?.seller ?? offer?.offeredBy ?? node.agent ?? node.author;
+    advertiser = typeof who === "string" ? who : typeof who?.name === "string" ? who.name : undefined;
   }
   const og = metaTag(html, "og:image");
   if (og) photos.push(og);
+  // The gallery first: the summary tags carry one photo at most.
+  const gallery = galleryPhotos(html, pageUrl);
   const title = (node?.name as string) ?? metaTag(html, "og:title") ?? html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? "";
-  const description = (node?.description as string) ?? metaTag(html, "og:description") ?? metaTag(html, "description") ?? "";
-  if (!title && !description) throw new ImportError("Nothing on that page looks like a listing. Paste its text instead.", "parse");
+  const summary = (node?.description as string) ?? metaTag(html, "og:description") ?? metaTag(html, "description") ?? "";
+  if (!title && !summary) throw new ImportError("Nothing on that page looks like a listing. Paste its text instead.", "parse");
+  const cleanTitle = decodeEntities(String(title)).trim();
+  const cleanSummary = decodeEntities(String(summary)).trim();
+  const body = bodyDescription(html, cleanTitle, cleanSummary);
+  for (const [k, v] of Object.entries(labelledFields(html))) if (!(k in fields)) fields[k] = v;
+  const phones = pagePhones(html);
   return {
     source: "other",
     sourceUrl: pageUrl,
     sourceId: null,
-    title: decodeEntities(String(title)).trim(),
-    description: decodeEntities(String(description)).trim(),
+    title: cleanTitle,
+    description: body ?? cleanSummary,
     fields,
     price,
     currency,
     bedrooms: toNumber(node?.numberOfBedrooms ?? node?.numberOfRooms),
     bathrooms: toNumber(node?.numberOfBathroomsTotal ?? node?.numberOfBathrooms),
     area: toNumber(node?.floorSize?.value ?? node?.floorSize),
+    city: locality ? (arabic(locality) ? { ar: locality } : { en: locality }) : undefined,
     lat,
     lng,
-    photos: [...new Set(photos.map(p => new URL(p, pageUrl).toString()))].slice(0, 40),
+    photos: [...new Set([...gallery, ...photos].map(p => new URL(p, pageUrl).toString()))].slice(0, 40),
+    phones: phones.length ? phones : undefined,
+    advertiser: advertiser?.trim().slice(0, 160) || undefined,
   };
 }
 
@@ -695,8 +865,8 @@ export function plainDraft(f: Facts): Draft {
     amenities: [],
     city: f.city?.en ?? f.city?.ar ?? null,
     neighborhood: f.neighborhood?.en ?? f.neighborhood?.ar ?? null,
-    phone: null,
-    advertiser_name: null,
+    phone: f.phones?.[0] ?? null,
+    advertiser_name: f.advertiser ?? null,
     warnings: [],
   };
 }
@@ -709,6 +879,8 @@ export function factsMessage(f: Facts, year: number): string {
   if (f.city) lines.push(`City: ${[f.city.en, f.city.ar].filter(Boolean).join(" / ")}`);
   if (f.neighborhood) lines.push(`Neighbourhood: ${[f.neighborhood.en, f.neighborhood.ar].filter(Boolean).join(" / ")}`);
   for (const [k, v] of Object.entries(f.fields)) lines.push(`${k.replace(/_/g, " ")}: ${v.slice(0, 600)}`);
+  if (f.advertiser) lines.push(`Advertised by (from the page): ${f.advertiser}`);
+  if (f.phones?.length) lines.push(`Contact phone (from the page's call button): ${f.phones[0]}`);
   return (
     `<fields>\n${lines.join("\n")}\n</fields>\n\n` +
     (f.title ? `<title>\n${f.title.slice(0, 300)}\n</title>\n\n` : "") +
@@ -752,8 +924,8 @@ export async function draftFrom(f: Facts, ask: Ask = askClaude, now = new Date()
     amenities: [...new Set(amenities)],
     city: base.city ?? (text(got.city, 80) || null),
     neighborhood: base.neighborhood ?? (text(got.neighborhood, 80) || null),
-    phone: text(got.phone, 40) || null,
-    advertiser_name: text(got.advertiser_name, 120) || null,
+    phone: text(got.phone, 40) || base.phone,
+    advertiser_name: text(got.advertiser_name, 120) || base.advertiser_name,
     warnings: Array.isArray(got.warnings) ? got.warnings.filter((w): w is string => typeof w === "string").map(w => w.slice(0, 300)).slice(0, 8) : [],
   };
   if (f.currency && f.currency !== "JOD" && !draft.warnings.some(w => /dollar|USD|currency/i.test(w))) {

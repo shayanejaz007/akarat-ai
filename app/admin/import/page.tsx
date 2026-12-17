@@ -317,6 +317,7 @@ export default function ImportPage() {
             </div>
             <p className="adm-hint">
               OpenSooq: the details, photos and map pin are read from the listing&apos;s public page. Its phone number is not (OpenSooq keeps it behind a sign-in): ask the advertiser for it.
+              Other sites (Abu Judom, agency sites, …): the photo gallery, full description, details and the phone on the page&apos;s call button.
               Facebook posts can only be seen signed in, so they are never fetched: paste the text and upload the photos.
             </p>
           </div>
