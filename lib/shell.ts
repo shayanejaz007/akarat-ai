@@ -32,7 +32,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HomeData, HomeListing } from "./home-data";
 import { ALL_CITIES, ALL_NEIGHBORHOODS, TYPES } from "./reference";
-import { CONTACT, SITE_URL, abs, type AppLinks, type Lang } from "./site";
+import { CONTACT, LEGAL_NAME, SITE_URL, abs, type AppLinks, type Lang } from "./site";
 import { sizedImg } from "./images.js";
 
 type Parts = { head: string; hoisted: string; template: string; after: string };
@@ -291,7 +291,7 @@ ${deals.map(section).join("\n")}
 ${appLinksHtml.length ? `<section><h2>${t.appsTitle}</h2><p>${appLinksHtml.join(" · ")}</p></section>` : ""}
 </div>
 </main>
-<footer><div class="w"><span>© ${new Date().getFullYear()} ${t.footer}</span>
+<footer><div class="w"><span>© ${new Date().getFullYear()} ${t.footer} ${lang === "ar" ? "تملكها وتديرها شركة" : "Owned and operated by"} <span dir="ltr">${LEGAL_NAME}</span>.</span>
 <nav aria-label="${lang === "ar" ? "روابط" : "Links"}"><a href="/${lang}/privacy">${t.privacy}</a><a href="/${lang}/terms">${t.terms}</a><a href="/${lang}/data-deletion">${t.deletion}</a><a href="/${lang}/support">${t.support}</a></nav></div></footer>
 </div>`;
 }
@@ -331,6 +331,7 @@ function seoHead(lang: Lang, data: HomeData) {
     "@type": "Organization",
     "@id": `${SITE_URL}/#organization`,
     name: "Akarat.ai",
+    legalName: LEGAL_NAME,
     alternateName: "أكارات",
     url: SITE_URL,
     logo: abs("/assets/icon-512.png"),

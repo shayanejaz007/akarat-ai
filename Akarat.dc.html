@@ -8367,7 +8367,9 @@ class Component extends DCLogic {
       footBlurb: ar
         ? 'بحث عقاري في جميع أنحاء الأردن. اكتب ما تريده بالعربية أو الإنجليزية، ونبحث في معروضنا وفي السوق الأوسع.'
         : 'Property search across Jordan. Describe what you want in English or Arabic, and we search our own listings and the wider market.',
-      footCopyright: `© ${year} Akarat.ai. ` + (ar ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'),
+      footCopyright: ar
+        ? `© ${year} أكارات، تملكها وتديرها شركة ⁦Precision and Numbers for Artificial Intelligence Company / Limited Liability⁩. جميع الحقوق محفوظة.`
+        : `© ${year} Akarat.ai, owned and operated by Precision and Numbers for Artificial Intelligence Company / Limited Liability. All rights reserved.`,
       lblPrivacy: ar ? 'سياسة الخصوصية' : 'Privacy policy',
       lblTerms: ar ? 'شروط الاستخدام' : 'Terms of use',
       // Real addresses, not a client-state flip. These are served pages, so

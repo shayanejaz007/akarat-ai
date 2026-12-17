@@ -15,6 +15,9 @@
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.akarat.ai").replace(/\/+$/, "");
 
+/** The company that owns and runs Akarat.ai, exactly as registered. */
+export const LEGAL_NAME = "Precision and Numbers for Artificial Intelligence Company / Limited Liability";
+
 export const CONTACT = {
   email: "hello@akarat.ai",
   supportEmail: "support@akarat.ai",
